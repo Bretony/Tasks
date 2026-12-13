@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#008080">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="todo_container">
+        <div class="header-row">
+            <h2>Lista mea de sarcini</h2>
+            <button type="button" id="btn-deschide-sfaturi" class="btn-sfaturi">sfaturi organizare</button>
+        </div>
+
+        <div class="input_group">
+            <input type="text" class="task_input" placeholder="Adaugă o sarcină nouă..." />
+
+            <button type="button" class="btn_add">
+                <span class="pozitie">Adaugă în coș</span>
+                <img src="img.icons8.png" alt="adaugă">
+            </button>
+
+            <div class="dropdown-wrapper">
+                <button type="button" class="btn_add_zi" id="btn-zi">
+                    <span class="text-zi"></span>
+                    <img class="pozitie_unu" src="sageata-alba.png" alt="săgeată">
+                </button>
+
+                <div id="calendar-container" class="dropdown-calendar">
+                    <h3 id="luna-an"></h3>
+                    <div id="zile-calendar"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista de sarcini active -->
+        <h3 class="titlu-sectiune">De făcut</h3>
+        <ul class="task_list"></ul>
+
+        <!-- Bloc Export către prietene -->
+        <!-- Bloc Export către prietene + Gestionare Contacte + Mesaje Trimise -->
+        <div class="bloc-export">
+            <div class="export-header">
+                <div class="export-titlu-rand">
+                    <h3>Trimite sarcinile selectate</h3>
+                    <button type="button" id="btn-toggle-contact" class="btn-adauga-contact">+ / Editează</button>
+
+                </div>
+                <span class="export-subtitlu">Bifează căsuțele din stânga sarcinilor sau lasă nebifat pentru a le
+                    trimite pe toate:</span>
+            </div>
+
+            <!-- Formular mic pentru adăugarea unui contact nou (ascuns implicit) -->
+            <div id="zona-contact-nou" class="zona-contact-nou" style="display: none;">
+                <input type="text" id="input-nume-contact" placeholder="Nume prietenă (ex: Elena)..." />
+                <button type="button" id="btn-salveaza-contact" class="btn-salveaza-contact">Salvează</button>
+            </div>
+
+            <!-- Aici JavaScript generează automat butoanele (Maria, Ioana, Angela + cele noi) -->
+            <div id="lista-butoane-prietene" class="butoane-prietene"></div>
+
+            <div class="actiuni-secundare-export">
+                <button type="button" id="btn-copiaza-lista" class="btn-copiaza">📋 Copiază textul</button>
+            </div>
+
+            <p id="mesaj-confirmare-export" class="mesaj-export"></p>
+
+            <!-- Panou Mesaje Trimise (pliabil) -->
+            <details class="panou-trimise" id="panou-mesaje-trimise">
+                <summary>📨 Mesaje trimise în aplicație (<span id="contor-trimise">0</span>)</summary>
+                <div class="continut-trimise">
+                    <ul id="lista-mesaje-trimise" class="lista-mesaje-trimise"></ul>
+                    <button type="button" id="btn-goleste-trimise" class="btn-goleste-trimise">Golește istoricul
+                        trimise</button>
+                </div>
+            </details>
+        </div>
+
+
+        <!-- Bazinul pentru sarcinile finalizate -->
+        <div class="bazin-finalizate">
+            <h3 class="titlu-sectiune">Sarcini finalizate</h3>
+            <ul class="completed_list"></ul>
+        </div>
+    </div>
+
+    <!-- Pagină separată (Modal Fullscreen cu Blur) pentru Sfaturi Organizare -->
+    <div id="modal-sfaturi" class="modal-overlay">
+        <div class="modal-continut">
+            <div class="modal-header">
+                <h2>Sfaturi de organizare</h2>
+                <button type="button" id="btn-inchide-sfaturi" class="btn-inchide-modal">✕ Închide</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="sfat-card">
+                    <h4>1. Personalizați formatul</h4>
+                    <p>Chiar dacă aveți deja un șablon care se potrivește nevoilor dvs. de planificare și organizare,
+                        alocați timp pentru a-l personaliza în stilul dvs. Explorați diferite moduri de organizare până
+                        îl găsiți pe cel mai intuitiv.</p>
+                </div>
+
+                <div class="sfat-card">
+                    <h4>2. Folosiți codificarea cromatică</h4>
+                    <p>Adăugând culori în lista dvs. o veți face nu doar mai atractivă, ci și mai eficientă. Puteți
+                        diferenția sarcinile în funcție de urgență sau de efortul pe care îl implică.</p>
+                </div>
+
+                <div class="sfat-card">
+                    <h4>3. Clasificați-vă sarcinile</h4>
+                    <p>Împărțind lista pe categorii, puteți grupa sarcinile similare (de exemplu, cumpărăturile de casă
+                        separate de alte treburi) pentru a vă dedica timpul unui singur tip de activitate odată.</p>
+                </div>
+
+                <div class="sfat-card">
+                    <h4>4. Folosiți indicii vizuale și calendare</h4>
+                    <p>Pictogramele și termenele-limită din calendar vă ajută să vizualizați clar ce aveți de făcut în
+                        fiecare zi, astfel încât să nu omiteți nimic important.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./sw.js")
+                    .then(() => console.log("Service Worker înregistrat cu succes!"))
+                    .catch((err) => console.log("Eroare Service Worker:", err));
+            });
+        }
+    </script>
+
+</body>
+
+</html>
