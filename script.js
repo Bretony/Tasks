@@ -1,3 +1,17 @@
+// =====================================================================================
+//         CONFIGURARE SUPABASE
+// =====================================================================================
+const SUPABASE_URL = "https://uytyjmkuccnqpaqqhinu.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5dHlqbWt1Y2NucXBhcXFoaW51Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM4OTAsImV4cCI6MjExMjc3OTg5MH0.sH06crbTKLMPFx3bNcK0Z5ANFL4Xar8L_pd6G_EC3xE";
+
+let supabaseClient = null;
+if (window.supabase) {
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+// =====================================================================================
+//         Referințe Elemente DOM
+// =====================================================================================
 const todo_container = document.querySelector(".todo_container");
 const task_input = document.querySelector(".task_input");
 const btn_add = document.querySelector(".btn_add");
@@ -8,12 +22,20 @@ const btn_zi = document.getElementById("btn-zi");
 const text_zi_buton = document.querySelector(".text-zi");
 const calendar_container = document.getElementById("calendar-container");
 
-// Elemente Modal Sfaturi
+const nume_utilizator_afisat = document.getElementById("nume-utilizator-afisat");
+const btn_schimba_utilizator = document.getElementById("btn-schimba-utilizator");
+const btn_clopotel = document.getElementById("btn-clopotel");
+const badge_clopotel = document.getElementById("badge-clopotel");
+
+const zona_sarcini_primite = document.getElementById("zona-sarcini-primite");
+const contor_primite = document.getElementById("contor-primite");
+const lista_sarcini_primite = document.getElementById("lista-sarcini-primite");
+const btn_preia_toate_primite = document.getElementById("btn-preia-toate-primite");
+
 const btn_deschide_sfaturi = document.getElementById("btn-deschide-sfaturi");
 const btn_inchide_sfaturi = document.getElementById("btn-inchide-sfaturi");
 const modal_sfaturi = document.getElementById("modal-sfaturi");
 
-// Elemente Export, Contacte & Mesaje Trimise
 const lista_butoane_prietene = document.getElementById("lista-butoane-prietene");
 const btn_copiaza_lista = document.getElementById("btn-copiaza-lista");
 const mesaj_confirmare_export = document.getElementById("mesaj-confirmare-export");
@@ -28,21 +50,86 @@ const contor_trimise = document.getElementById("contor-trimise");
 const btn_goleste_trimise = document.getElementById("btn-goleste-trimise");
 
 // =====================================================================================
-//         Logica Pagină Separată (Modal) pentru Sfaturi Organizare
+//         Identificare Utilizator Curent + Clopoțel Notificări
 // =====================================================================================
-btn_deschide_sfaturi.addEventListener("click", () => {
-  modal_sfaturi.classList.add("deschis");
-});
+let utilizatorCurent = localStorage.getItem("utilizator_curent") || "";
 
-btn_inchide_sfaturi.addEventListener("click", () => {
-  modal_sfaturi.classList.remove("deschis");
-});
-
-modal_sfaturi.addEventListener("click", (event) => {
-  if (event.target === modal_sfaturi) {
-    modal_sfaturi.classList.remove("deschis");
+function seteazaUtilizator(fortat) {
+  if (!utilizatorCurent || fortat) {
+    const numeNou = prompt("Cum te numești? (Ex: Mariana, Ioana, Maria, Angela)\nAșa vei primi sarcinile trimise către tine:", utilizatorCurent);
+    if (numeNou && numeNou.trim() !== "") {
+      utilizatorCurent = numeNou.trim();
+      localStorage.setItem("utilizator_curent", utilizatorCurent);
+    }
   }
-});
+  if (nume_utilizator_afisat) {
+    nume_utilizator_afisat.textContent = utilizatorCurent || "Nesetat";
+  }
+}
+
+function redaSunetClopotel() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+  } catch (e) {}
+}
+
+if (btn_schimba_utilizator) {
+  btn_schimba_utilizator.addEventListener("click", () => {
+    seteazaUtilizator(true);
+    verificaSarciniPrimite();
+    aboneazaLaRealtime();
+  });
+}
+
+if (btn_clopotel) {
+  btn_clopotel.addEventListener("click", () => {
+    if (pachetePrimiteCurente.length === 0) {
+      mesaj_confirmare_export.textContent = "🔔 Nu ai sarcini noi primite momentan.";
+      setTimeout(() => { mesaj_confirmare_export.textContent = ""; }, 3000);
+      return;
+    }
+    const esteVizibil = zona_sarcini_primite.style.display === "block";
+    zona_sarcini_primite.style.display = esteVizibil ? "none" : "block";
+    if (!esteVizibil) {
+      zona_sarcini_primite.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+}
+
+// =====================================================================================
+//         Modal Sfaturi Organizare
+// =====================================================================================
+if (btn_deschide_sfaturi) {
+  btn_deschide_sfaturi.addEventListener("click", () => {
+    modal_sfaturi.classList.add("deschis");
+  });
+}
+
+if (btn_inchide_sfaturi) {
+  btn_inchide_sfaturi.addEventListener("click", () => {
+    modal_sfaturi.classList.remove("deschis");
+  });
+}
+
+if (modal_sfaturi) {
+  modal_sfaturi.addEventListener("click", (event) => {
+    if (event.target === modal_sfaturi) {
+      modal_sfaturi.classList.remove("deschis");
+    }
+  });
+}
 
 // =====================================================================================
 //         Inițializare Dată & Curățare automată la schimbarea lunii
@@ -83,7 +170,7 @@ task_input.addEventListener("blur", () => {
 //         Funcție pentru micșorare calendar + centrare automată pe ziua portocalie
 // =====================================================================================
 function centreazaZiuaInBanda(zi) {
-  const elZi = document.querySelector(`.zi-calendar[data-zi="${zi}"]`);
+  const elZi = document.querySelector('.zi-calendar[data-zi="' + zi + '"]');
   const zileContainer = document.getElementById('zile-calendar');
   if (elZi && zileContainer) {
     const offsetStanga = elZi.offsetLeft - (zileContainer.clientWidth / 2) + (elZi.clientWidth / 2);
@@ -148,124 +235,128 @@ function afiseazaSarciniPentruZi(zi) {
       toggleBtn.classList.add("btn-refa");
     } else {
       toggleBtn.textContent = "✓ Facut";
-      toggleBtn.classList.add("btn-gata");
-    }
-
-    toggleBtn.addEventListener("click", () => {
-      toateSarcinile[zi][index].completat = !toateSarcinile[zi][index].completat;
-      salveazaInLocalStorage();
-      afiseazaSarciniPentruZi(zi);
-    });
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "Șterge";
-    deleteBtn.classList.add("btn-sterge");
-
-    deleteBtn.addEventListener("click", () => {
-      toateSarcinile[zi].splice(index, 1);
-      salveazaInLocalStorage();
-      afiseazaSarciniPentruZi(zi);
-      actualizeazaStareCompactaCalendar(zi);
-    });
-
-    zonaButoane.appendChild(toggleBtn);
-    zonaButoane.appendChild(deleteBtn);
-    li.appendChild(zonaButoane);
-
-    if (sarcina.completat) {
-      completed_list.appendChild(li);
-    } else {
-      task_list.appendChild(li);
-    }
-  });
+    toggleBtn.classList.add("btn-gata");
 }
-
+toggleBtn.addEventListener("click", () => {
+toateSarcinile[zi][index].completat = !toateSarcinile[zi][index].completat;
+salveazaInLocalStorage();
+afiseazaSarciniPentruZi(zi);
+});
+const deleteBtn = document.createElement("button");
+deleteBtn.textContent = "Șterge";
+deleteBtn.classList.add("btn-sterge");
+deleteBtn.addEventListener("click", () => {
+toateSarcinile[zi].splice(index, 1);
+salveazaInLocalStorage();
+afiseazaSarciniPentruZi(zi);
+actualizeazaStareCompactaCalendar(zi);
+});
+zonaButoane.appendChild(toggleBtn);
+zonaButoane.appendChild(deleteBtn);
+li.appendChild(zonaButoane);
+if (sarcina.completat) {
+completed_list.appendChild(li);
+} else {
+task_list.appendChild(li);
+}
+});
+}
 // =====================================================================================
 //         Gestionare Contacte (Maria, Ioana, Angela + contacte noi)
 // =====================================================================================
 let contactePrietene = JSON.parse(localStorage.getItem("contacte_prietene")) || ["Maria", "Ioana", "Angela"];
 let istoricMesaje = JSON.parse(localStorage.getItem("mesaje_interne_trimise")) || [];
-
 function randeazaContacte() {
-  lista_butoane_prietene.innerHTML = "";
-
-  contactePrietene.forEach((nume, index) => {
-    const wrapper = document.createElement("div");
-    wrapper.classList.add("wrapper-btn-prietena");
-
-    const btnTrimite = document.createElement("button");
-    btnTrimite.type = "button";
-    btnTrimite.classList.add("btn-prietena");
-    btnTrimite.textContent = "📲 Trimite lui " + nume;
-
-    btnTrimite.addEventListener("click", () => {
-      trimiteListaCatre(nume);
-    });
-
-    const btnSterge = document.createElement("button");
-    btnSterge.type = "button";
-    btnSterge.classList.add("btn-sterge-contact");
-    btnSterge.textContent = "×";
-    btnSterge.title = "Șterge contactul " + nume;
-
-    btnSterge.addEventListener("click", () => {
-      if (confirm("Sigur vrei să ștergi contactul " + nume + "?")) {
-        contactePrietene.splice(index, 1);
-        localStorage.setItem("contacte_prietene", JSON.stringify(contactePrietene));
-        randeazaContacte();
-      }
-    });
-
-    wrapper.appendChild(btnTrimite);
-    wrapper.appendChild(btnSterge);
-    lista_butoane_prietene.appendChild(wrapper);
-  });
+lista_butoane_prietene.innerHTML = "";
+contactePrietene.forEach((nume, index) => {
+const wrapper = document.createElement("div");
+wrapper.classList.add("wrapper-btn-prietena");
+const btnTrimite = document.createElement("button");
+btnTrimite.type = "button";
+btnTrimite.classList.add("btn-prietena");
+btnTrimite.textContent = "📲 Trimite lui " + nume;
+btnTrimite.addEventListener("click", () => {
+trimiteListaCatre(nume);
+});
+const btnSterge = document.createElement("button");
+btnSterge.type = "button";
+btnSterge.classList.add("btn-sterge-contact");
+btnSterge.textContent = "×";
+btnSterge.title = "Șterge contactul " + nume;
+btnSterge.addEventListener("click", () => {
+if (confirm("Sigur vrei să ștergi contactul " + nume + "?")) {
+contactePrietene.splice(index, 1);
+localStorage.setItem("contacte_prietene", JSON.stringify(contactePrietene));
+randeazaContacte();
 }
-
+});
+wrapper.appendChild(btnTrimite);
+wrapper.appendChild(btnSterge);
+lista_butoane_prietene.appendChild(wrapper);
+});
+}
 btn_toggle_contact.addEventListener("click", () => {
-  const esteAscuns = zona_contact_nou.style.display === "none";
-  zona_contact_nou.style.display = esteAscuns ? "flex" : "none";
-  lista_butoane_prietene.classList.toggle("mod-editare", esteAscuns);
-  btn_toggle_contact.textContent = esteAscuns ? "✓ Gata editarea" : "+ / Editează";
-
-  if (esteAscuns) {
-    input_nume_contact.focus();
-  }
+const esteAscuns = zona_contact_nou.style.display === "none";
+zona_contact_nou.style.display = esteAscuns ? "flex" : "none";
+lista_butoane_prietene.classList.toggle("mod-editare", esteAscuns);
+btn_toggle_contact.textContent = esteAscuns ? "✓ Gata editarea" : "+ / Editează";
+if (esteAscuns) {
+input_nume_contact.focus();
+}
 });
-
 btn_salveaza_contact.addEventListener("click", () => {
-  const numeNou = input_nume_contact.value.trim();
-  if (numeNou !== "" && !contactePrietene.includes(numeNou)) {
-    contactePrietene.push(numeNou);
-    localStorage.setItem("contacte_prietene", JSON.stringify(contactePrietene));
-    randeazaContacte();
-    input_nume_contact.value = "";
-    zona_contact_nou.style.display = "none";
-    lista_butoane_prietene.classList.remove("mod-editare");
-    btn_toggle_contact.textContent = "+ / Editează";
-  }
+const numeNou = input_nume_contact.value.trim();
+if (numeNou !== "" && !contactePrietene.includes(numeNou)) {
+contactePrietene.push(numeNou);
+localStorage.setItem("contacte_prietene", JSON.stringify(contactePrietene));
+randeazaContacte();
+input_nume_contact.value = "";
+zona_contact_nou.style.display = "none";
+lista_butoane_prietene.classList.remove("mod-editare");
+btn_toggle_contact.textContent = "+ / Editează";
+}
 });
-
 // =====================================================================================
-//         Logica de Export & Panou Mesaje Trimise (100% intern, fără WhatsApp)
+//         Logica de Export + Trimitere & Primire în timp real prin Supabase
 // =====================================================================================
-function obtineTextDeTrimis(numeDestinatar) {
-  const sarciniZi = (toateSarcinile[ziSelectata] || []).filter(s => !s.completat);
-  if (sarciniZi.length === 0) return null;
-
-  const bifate = Array.from(document.querySelectorAll(".checkbox-export:checked"))
+function obtineSarciniSelectate() {
+const sarciniZi = (toateSarcinile[ziSelectata] || []).filter(s => !s.completat);
+if (sarciniZi.length === 0) return [];
+const bifate = Array.from(document.querySelectorAll(".checkbox-export:checked"))
 .map(cb => cb.dataset.textSarcina);
-const listaFinala = bifate.length > 0 ? bifate : sarciniZi.map(s => s.text);
+return bifate.length > 0 ? bifate : sarciniZi.map(s => s.text);
+}
+function obtineTextDeTrimis(numeDestinatar) {
+const listaFinala = obtineSarciniSelectate();
+if (listaFinala.length === 0) return null;
 const salut = numeDestinatar ? "Bună " + numeDestinatar + "! " : "Bună! ";
 const antet = salut + "Uite lista pentru " + ziSelectata + " " + numeLunaCapitalizat + ":\n";
 const elemente = listaFinala.map(item => "• " + item).join("\n");
 return antet + elemente;
 }
-function trimiteListaCatre(numePrietena) {
+async function trimiteListaCatre(numePrietena) {
+const listaFinala = obtineSarciniSelectate();
 const mesaj = obtineTextDeTrimis(numePrietena);
-if (!mesaj) {
+if (!mesaj || listaFinala.length === 0) {
 mesaj_confirmare_export.textContent = "Nu există sarcini active în această zi pentru a fi trimise.";
 return;
+}
+mesaj_confirmare_export.textContent = "⏳ Se trimite către " + numePrietena + "...";
+let eroareCloud = null;
+if (supabaseClient) {
+const { error } = await supabaseClient
+.from("sarcini_trimise")
+.insert([
+{
+expeditor: utilizatorCurent || "O prietenă",
+destinatar: numePrietena,
+data_lista: ziSelectata + " " + numeLunaCapitalizat,
+zi_numar: ziSelectata,
+sarcini: listaFinala,
+citit: false
+}
+]);
+eroareCloud = error;
 }
 const pachetMesaj = {
 destinatar: numePrietena,
@@ -277,7 +368,144 @@ istoricMesaje.unshift(pachetMesaj);
 localStorage.setItem("mesaje_interne_trimise", JSON.stringify(istoricMesaje));
 randeazaMesajeTrimise();
 navigator.clipboard.writeText(mesaj).catch(() => {});
-mesaj_confirmare_export.textContent = "✅ Lista a fost trimisă către " + numePrietena + " (și copiată în clipboard)!";
+if (eroareCloud || !supabaseClient) {
+console.error("Eroare Supabase:", eroareCloud);
+mesaj_confirmare_export.textContent = "⚠️ Salvat local, dar nu s-a putut trimite online.";
+} else {
+mesaj_confirmare_export.textContent = "✅ Trimis direct în aplicația lui " + numePrietena + "!";
+}
+}
+// =====================================================================================
+//         Verificare și preluare sarcini primite din Supabase
+// =====================================================================================
+let pachetePrimiteCurente = [];
+async function verificaSarciniPrimite() {
+if (!utilizatorCurent || !supabaseClient) {
+if (zona_sarcini_primite) zona_sarcini_primite.style.display = "none";
+return;
+}
+const { data, error } = await supabaseClient
+.from("sarcini_trimise")
+.select("*")
+.ilike("destinatar", utilizatorCurent)
+.eq("citit", false)
+.order("created_at", { ascending: false });
+if (error) {
+console.error("Eroare citire sarcini primite:", error);
+return;
+}
+pachetePrimiteCurente = data || [];
+randeazaSarciniPrimite();
+}
+function randeazaSarciniPrimite() {
+const numar = pachetePrimiteCurente.length;
+if (numar === 0) {
+if (zona_sarcini_primite) zona_sarcini_primite.style.display = "none";
+if (badge_clopotel) badge_clopotel.style.display = "none";
+if (btn_clopotel) btn_clopotel.classList.remove("are-notificari");
+return;
+}
+if (badge_clopotel) {
+badge_clopotel.textContent = numar;
+badge_clopotel.style.display = "flex";
+}
+if (btn_clopotel) {
+btn_clopotel.classList.remove("are-notificari");
+void btn_clopotel.offsetWidth;
+btn_clopotel.classList.add("are-notificari");
+}
+zona_sarcini_primite.style.display = "block";
+contor_primite.textContent = numar;
+lista_sarcini_primite.innerHTML = "";
+pachetePrimiteCurente.forEach(pachet => {
+const li = document.createElement("li");
+li.classList.add("card-primit");
+const meta = document.createElement("div");
+meta.classList.add("card-primit-meta");
+meta.textContent = "De la " + pachet.expeditor + " • Pentru " + pachet.data_lista;
+const ul = document.createElement("ul");
+ul.classList.add("card-primit-lista");
+(pachet.sarcini || []).forEach(textSarcina => {
+const item = document.createElement("li");
+item.textContent = textSarcina;
+ul.appendChild(item);
+});
+const actiuni = document.createElement("div");
+actiuni.classList.add("card-primit-actiuni");
+const btnAccepta = document.createElement("button");
+btnAccepta.type = "button";
+btnAccepta.classList.add("btn-gata");
+btnAccepta.textContent = "✓ Adaugă în lista mea";
+btnAccepta.addEventListener("click", () => preiaPachetPrimit(pachet));
+const btnIgnora = document.createElement("button");
+btnIgnora.type = "button";
+btnIgnora.classList.add("btn-sterge");
+btnIgnora.textContent = "Respinge";
+btnIgnora.addEventListener("click", () => marcheazaPachetCitit(pachet.id));
+actiuni.appendChild(btnAccepta);
+actiuni.appendChild(btnIgnora);
+li.appendChild(meta);
+li.appendChild(ul);
+li.appendChild(actiuni);
+lista_sarcini_primite.appendChild(li);
+});
+}
+async function preiaPachetPrimit(pachet) {
+const ziDestinatie = pachet.zi_numar || ziSelectata;
+if (!toateSarcinile[ziDestinatie]) {
+toateSarcinile[ziDestinatie] = [];
+}
+(pachet.sarcini || []).forEach(textSarcina => {
+toateSarcinile[ziDestinatie].push({
+text: textSarcina + " (de la " + pachet.expeditor + ")",
+completat: false
+});
+});
+salveazaInLocalStorage();
+afiseazaSarciniPentruZi(ziSelectata);
+await marcheazaPachetCitit(pachet.id);
+}
+async function marcheazaPachetCitit(idPachet) {
+if (supabaseClient) {
+await supabaseClient
+.from("sarcini_trimise")
+.update({ citit: true })
+.eq("id", idPachet);
+}
+pachetePrimiteCurente = pachetePrimiteCurente.filter(p => p.id !== idPachet);
+randeazaSarciniPrimite();
+}
+if (btn_preia_toate_primite) {
+btn_preia_toate_primite.addEventListener("click", async () => {
+for (const pachet of [...pachetePrimiteCurente]) {
+await preiaPachetPrimit(pachet);
+}
+});
+}
+let canalRealtime = null;
+function aboneazaLaRealtime() {
+if (!supabaseClient) return;
+if (canalRealtime) {
+supabaseClient.removeChannel(canalRealtime);
+}
+if (!utilizatorCurent) return;
+canalRealtime = supabaseClient
+.channel("canal-sarcini-primite")
+.on(
+"postgres_changes",
+{ event: "INSERT", schema: "public", table: "sarcini_trimise" },
+(payload) => {
+if (
+payload.new &&
+payload.new.destinatar &&
+payload.new.destinatar.toLowerCase() === utilizatorCurent.toLowerCase()
+) {
+redaSunetClopotel();
+verificaSarciniPrimite();
+}
+}
+)
+.subscribe();
 }
 function randeazaMesajeTrimise() {
 contor_trimise.textContent = istoricMesaje.length;
@@ -340,7 +568,7 @@ btn_zi.classList.add("deschis");
 }
 });
 // =====================================================================================
-//         Adăugare Sarcină Nouă (închide tastatura + micșorează calendarul pe ziua aleasă)
+//         Adăugare Sarcină Nouă
 // =====================================================================================
 function adaugaSarcina() {
 const text = task_input.value.trim();
@@ -356,7 +584,6 @@ salveazaInLocalStorage();
 afiseazaSarciniPentruZi(ziSelectata);
 task_input.value = "";
 task_input.blur();
-// Micșorează calendarul imediat după adăugare și centrează pe data portocalie
 actualizeazaStareCompactaCalendar(ziSelectata);
 }
 }
@@ -413,7 +640,6 @@ actualizeazaStareCompactaCalendar(zi);
 });
 zileContainer.appendChild(el);
 }
-// Permite extinderea la loc a calendarului când se apasă pe titlul lunii în modul compact
 document.getElementById('luna-an').addEventListener('click', () => {
 if (calendar_container.classList.contains('calendar-compact')) {
 calendar_container.classList.remove('calendar-compact');
@@ -439,8 +665,13 @@ el.classList.add('toate-rezolvate');
 }
 });
 }
-// Inițializare la deschiderea paginii
+// =====================================================================================
+//         Inițializare la deschiderea paginii
+// =====================================================================================
+seteazaUtilizator(false);
 afiseazaSarciniPentruZi(ziuaDeAzi);
 actualizeazaIndicatoriCalendar();
 randeazaContacte();
 randeazaMesajeTrimise();
+verificaSarciniPrimite();
+aboneazaLaRealtime();

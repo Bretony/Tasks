@@ -810,6 +810,69 @@ h1, h2, h3, h4, .modal-header h2, .sfat-card h4 {
 }
 
 /* =================================================== */
+/* Clopoțel Notificări + Bulină Roșie & Animație       */
+/* =================================================== */
+.header-actiuni-dreapta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-clopotel {
+    position: relative;
+    background-color: #f4fbfa;
+    border: 2px solid teal;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-clopotel:hover {
+    background-color: #e0f2f1;
+    transform: scale(1.05);
+}
+
+.badge-clopotel {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background-color: #e53935;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid white;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes sunaClopotel {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(18deg); }
+    40% { transform: rotate(-16deg); }
+    60% { transform: rotate(12deg); }
+    80% { transform: rotate(-10deg); }
+}
+
+.btn-clopotel.are-notificari {
+    border-color: #e53935;
+    background-color: #fff8f8;
+    animation: sunaClopotel 0.7s ease-in-out;
+}
+
+
+/* =================================================== */
 /* Desktop: Loc dedicat în dreapta ultimului buton     */
 /* =================================================== */
 @media (min-width: 769px) {

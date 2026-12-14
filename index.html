@@ -13,8 +13,21 @@
 <body>
     <div class="todo_container">
         <div class="header-row">
-            <h2>Lista mea de sarcini</h2>
-            <button type="button" id="btn-deschide-sfaturi" class="btn-sfaturi">sfaturi organizare</button>
+            <div>
+                <h2>Lista mea de sarcini</h2>
+                <div class="utilizator-curent-bar">
+                    <span>Utilizator: <strong id="nume-utilizator-afisat">Nesetat</strong></span>
+                    <button type="button" id="btn-schimba-utilizator" class="btn-mic-user">Schimbă</button>
+                </div>
+            </div>
+
+            <div class="header-actiuni-dreapta">
+                <button type="button" id="btn-clopotel" class="btn-clopotel" title="Notificări sarcini primite">
+                    🔔
+                    <span id="badge-clopotel" class="badge-clopotel" style="display: none;">0</span>
+                </button>
+                <button type="button" id="btn-deschide-sfaturi" class="btn-sfaturi">sfaturi organizare</button>
+            </div>
         </div>
 
         <div class="input_group">
@@ -38,30 +51,34 @@
             </div>
         </div>
 
+        <!-- Zonă notificare sarcini primite din Cloud (Supabase) -->
+        <div id="zona-sarcini-primite" class="zona-sarcini-primite" style="display: none;">
+            <div class="primite-header">
+                <h3>📥 Sarcini primite de la prietene (<span id="contor-primite">0</span>)</h3>
+                <button type="button" id="btn-preia-toate-primite" class="btn-preia-toate">✓ Adaugă toate în lista mea</button>
+            </div>
+            <ul id="lista-sarcini-primite" class="lista-sarcini-primite"></ul>
+        </div>
+
         <!-- Lista de sarcini active -->
         <h3 class="titlu-sectiune">De făcut</h3>
         <ul class="task_list"></ul>
 
-        <!-- Bloc Export către prietene -->
         <!-- Bloc Export către prietene + Gestionare Contacte + Mesaje Trimise -->
         <div class="bloc-export">
             <div class="export-header">
                 <div class="export-titlu-rand">
                     <h3>Trimite sarcinile selectate</h3>
                     <button type="button" id="btn-toggle-contact" class="btn-adauga-contact">+ / Editează</button>
-
                 </div>
-                <span class="export-subtitlu">Bifează căsuțele din stânga sarcinilor sau lasă nebifat pentru a le
-                    trimite pe toate:</span>
+                <span class="export-subtitlu">Bifează căsuțele din stânga sarcinilor sau lasă nebifat pentru a le trimite pe toate:</span>
             </div>
 
-            <!-- Formular mic pentru adăugarea unui contact nou (ascuns implicit) -->
             <div id="zona-contact-nou" class="zona-contact-nou" style="display: none;">
                 <input type="text" id="input-nume-contact" placeholder="Nume prietenă (ex: Elena)..." />
                 <button type="button" id="btn-salveaza-contact" class="btn-salveaza-contact">Salvează</button>
             </div>
 
-            <!-- Aici JavaScript generează automat butoanele (Maria, Ioana, Angela + cele noi) -->
             <div id="lista-butoane-prietene" class="butoane-prietene"></div>
 
             <div class="actiuni-secundare-export">
@@ -70,17 +87,14 @@
 
             <p id="mesaj-confirmare-export" class="mesaj-export"></p>
 
-            <!-- Panou Mesaje Trimise (pliabil) -->
             <details class="panou-trimise" id="panou-mesaje-trimise">
                 <summary>📨 Mesaje trimise în aplicație (<span id="contor-trimise">0</span>)</summary>
                 <div class="continut-trimise">
                     <ul id="lista-mesaje-trimise" class="lista-mesaje-trimise"></ul>
-                    <button type="button" id="btn-goleste-trimise" class="btn-goleste-trimise">Golește istoricul
-                        trimise</button>
+                    <button type="button" id="btn-goleste-trimise" class="btn-goleste-trimise">Golește istoricul trimise</button>
                 </div>
             </details>
         </div>
-
 
         <!-- Bazinul pentru sarcinile finalizate -->
         <div class="bazin-finalizate">
@@ -100,32 +114,28 @@
             <div class="modal-body">
                 <div class="sfat-card">
                     <h4>1. Personalizați formatul</h4>
-                    <p>Chiar dacă aveți deja un șablon care se potrivește nevoilor dvs. de planificare și organizare,
-                        alocați timp pentru a-l personaliza în stilul dvs. Explorați diferite moduri de organizare până
-                        îl găsiți pe cel mai intuitiv.</p>
+                    <p>Chiar dacă aveți deja un șablon care se potrivește nevoilor dvs. de planificare și organizare, alocați timp pentru a-l personaliza în stilul dvs. Explorați diferite moduri de organizare până îl găsiți pe cel mai intuitiv.</p>
                 </div>
 
                 <div class="sfat-card">
                     <h4>2. Folosiți codificarea cromatică</h4>
-                    <p>Adăugând culori în lista dvs. o veți face nu doar mai atractivă, ci și mai eficientă. Puteți
-                        diferenția sarcinile în funcție de urgență sau de efortul pe care îl implică.</p>
+                    <p>Adăugând culori în lista dvs. o veți face nu doar mai atractivă, ci și mai eficientă. Puteți diferenția sarcinile în funcție de urgență sau de efortul pe care îl implică.</p>
                 </div>
 
                 <div class="sfat-card">
                     <h4>3. Clasificați-vă sarcinile</h4>
-                    <p>Împărțind lista pe categorii, puteți grupa sarcinile similare (de exemplu, cumpărăturile de casă
-                        separate de alte treburi) pentru a vă dedica timpul unui singur tip de activitate odată.</p>
+                    <p>Împărțind lista pe categorii, puteți grupa sarcinile similare (de exemplu, cumpărăturile de casă separate de alte treburi) pentru a vă dedica timpul unui singur tip de activitate odată.</p>
                 </div>
 
                 <div class="sfat-card">
                     <h4>4. Folosiți indicii vizuale și calendare</h4>
-                    <p>Pictogramele și termenele-limită din calendar vă ajută să vizualizați clar ce aveți de făcut în
-                        fiecare zi, astfel încât să nu omiteți nimic important.</p>
+                    <p>Pictogramele și termenele-limită din calendar vă ajută să vizualizați clar ce aveți de făcut în fiecare zi, astfel încât să nu omiteți nimic important.</p>
                 </div>
             </div>
         </div>
     </div>
 
+    <script src="https://jsdelivr.net"></script>
     <script src="script.js"></script>
     <script>
         if ("serviceWorker" in navigator) {
@@ -136,7 +146,6 @@
             });
         }
     </script>
-
 </body>
 
 </html>
