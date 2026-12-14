@@ -68,11 +68,10 @@ let ziSelectata = ziuaDeAzi;
 text_zi_buton.textContent = ziSelectata + " " + numeLunaCapitalizat;
 
 // =====================================================================================
-//         Adaptare vizuală mobil: Input mare / Calendar micșorat la tastare
+//         Adaptare vizuală mobil: Input mare la tastare
 // =====================================================================================
 task_input.addEventListener("focus", () => {
   task_input.classList.add("input-activ");
-  calendar_container.classList.add("calendar-micsorat");
 });
 
 task_input.addEventListener("blur", () => {
@@ -182,14 +181,13 @@ function randeazaContacte() {
     btnSterge.textContent = "×";
     btnSterge.title = "Șterge contactul " + nume;
 
-        btnSterge.addEventListener("click", () => {
+    btnSterge.addEventListener("click", () => {
       if (confirm("Sigur vrei să ștergi contactul " + nume + "?")) {
         contactePrietene.splice(index, 1);
         localStorage.setItem("contacte_prietene", JSON.stringify(contactePrietene));
         randeazaContacte();
       }
     });
-
 
     wrapper.appendChild(btnTrimite);
     wrapper.appendChild(btnSterge);
@@ -210,7 +208,6 @@ btn_toggle_contact.addEventListener("click", () => {
   }
 });
 
-
 btn_salveaza_contact.addEventListener("click", () => {
   const numeNou = input_nume_contact.value.trim();
   if (numeNou !== "" && !contactePrietene.includes(numeNou)) {
@@ -219,7 +216,8 @@ btn_salveaza_contact.addEventListener("click", () => {
     randeazaContacte();
     input_nume_contact.value = "";
     zona_contact_nou.style.display = "none";
-    lista_butoane_prietene.classList.remove("mod-editare"); btn_toggle_contact.textContent = "+ / Editează";
+    lista_butoane_prietene.classList.remove("mod-editare");
+    btn_toggle_contact.textContent = "+ / Editează";
   }
 });
 
@@ -258,16 +256,14 @@ function trimiteListaCatre(numePrietena) {
   };
 
   istoricMesaje.unshift(pachetMesaj);
-  localStorage.setItem("mesaje_interne_trimise", JSON.stringify(istoricMesaje));
-  randeazaMesajeTrimise();
-
-  navigator.clipboard.writeText(mesaj).catch(() => {});
-  mesaj_confirmare_export.textContent = "✅ Lista a fost trimisă către " + numePrietena + " (și copiată în clipboard)!";
+localStorage.setItem("mesaje_interne_trimise", JSON.stringify(istoricMesaje));
+randeazaMesajeTrimise();
+navigator.clipboard.writeText(mesaj).catch(() => {});
+mesaj_confirmare_export.textContent = "✅ Lista a fost trimisă către " + numePrietena + " (și copiată în clipboard)!";
 }
-
 function randeazaMesajeTrimise() {
-  contor_trimise.textContent = istoricMesaje.length;
-  lista_mesaje_trimise.innerHTML = "";
+contor_trimise.textContent = istoricMesaje.length;
+lista_mesaje_trimise.innerHTML = "";
 if (istoricMesaje.length === 0) {
 lista_mesaje_trimise.innerHTML = "Niciun mesaj trimis încă.";
 return;
@@ -307,26 +303,24 @@ mesaj_confirmare_export.textContent = "📋 Lista a fost copiată! O poți lipi 
 btn_zi.addEventListener("click", () => {
 const esteDeschis = calendar_container.classList.contains("afisat");
 if (esteDeschis) {
-calendar_container.classList.remove("afisat");
-calendar_container.classList.remove("calendar-micsorat");
-btn_zi.classList.remove("deschis");
+calendar_container.classList.remove("afisat", "calendar-compact");
+btn_zi.classList.remove("deschis", "are-selectie");
 const anterior = document.querySelector('.selectat');
 if (anterior) {
 anterior.classList.remove('selectat');
 }
-btn_zi.classList.remove("are-selectie");
 ziSelectata = ziuaDeAzi;
 text_zi_buton.textContent = ziuaDeAzi + " " + numeLunaCapitalizat;
 afiseazaSarciniPentruZi(ziuaDeAzi);
 mesaj_confirmare_export.textContent = "";
 } else {
 calendar_container.classList.add("afisat");
-calendar_container.classList.remove("calendar-micsorat");
+calendar_container.classList.remove("calendar-compact");
 btn_zi.classList.add("deschis");
 }
 });
 // =====================================================================================
-//         Adăugare Sarcină Nouă
+//         Adăugare Sarcină Nouă (închide tastatura automat pe telefon)
 // =====================================================================================
 function adaugaSarcina() {
 const text = task_input.value.trim();
@@ -341,7 +335,8 @@ completat: false
 salveazaInLocalStorage();
 afiseazaSarciniPentruZi(ziSelectata);
 task_input.value = "";
-task_input.focus();
+// Ascunde tastatura virtuală după adăugare ca să elibereze ecranul
+task_input.blur();
 }
 }
 btn_add.addEventListener("click", adaugaSarcina);
@@ -351,7 +346,7 @@ adaugaSarcina();
 }
 });
 // =====================================================================================
-//         Generare Calendar
+//         Generare Calendar + Micșorare condiționată de existența sarcinilor
 // =====================================================================================
 const numeLunaAn = acum.toLocaleString('ro-RO', { month: 'long', year: 'numeric' });
 document.getElementById('luna-an').textContent = numeLunaAn.charAt(0).toUpperCase() + numeLunaAn.slice(1);
@@ -359,6 +354,7 @@ const zileContainer = document.getElementById('zile-calendar');
 const zileSaptamana = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
 zileSaptamana.forEach(zi => {
 const el = document.createElement('div');
+el.classList.add('antet-zi-saptamana');
 el.style.fontWeight = 'bold';
 el.style.fontSize = '13px';
 el.textContent = zi;
@@ -368,7 +364,9 @@ let primaZi = new Date(an, luna, 1).getDay();
 primaZi = primaZi === 0 ? 6 : primaZi - 1;
 const totalZile = new Date(an, luna + 1, 0).getDate();
 for (let i = 0; i < primaZi; i++) {
-zileContainer.appendChild(document.createElement('div'));
+const gol = document.createElement('div');
+gol.classList.add('celula-goala');
+zileContainer.appendChild(gol);
 }
 for (let zi = 1; zi <= totalZile; zi++) {
 const el = document.createElement('div');
@@ -378,8 +376,8 @@ el.dataset.zi = zi;
 if (zi === ziuaDeAzi) {
 el.classList.add('zi-curenta');
 }
-el.addEventListener('click', () => {
-calendar_container.classList.remove("calendar-micsorat");
+el.addEventListener('click', (e) => {
+e.stopPropagation();
 const anterior = document.querySelector('.selectat');
 if (anterior) {
 anterior.classList.remove('selectat');
@@ -390,9 +388,26 @@ ziSelectata = zi;
 text_zi_buton.textContent = zi + " " + numeLunaCapitalizat;
 afiseazaSarciniPentruZi(zi);
 mesaj_confirmare_export.textContent = "";
+// Verificăm dacă ziua aleasă are sarcini (active sau finalizate)
+const sarciniInZi = toateSarcinile[zi] || [];
+if (sarciniInZi.length > 0) {
+calendar_container.classList.add("calendar-compact");
+// Centrează ziua aleasă în banda orizontală pe mobil
+setTimeout(() => {
+el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+}, 120);
+} else {
+calendar_container.classList.remove("calendar-compact");
+}
 });
 zileContainer.appendChild(el);
 }
+// Permite extinderea la loc a calendarului când se apasă pe titlul lunii în modul compact
+document.getElementById('luna-an').addEventListener('click', () => {
+if (calendar_container.classList.contains('calendar-compact')) {
+calendar_container.classList.remove('calendar-compact');
+}
+});
 // =====================================================================================
 //         Cei 3 indicatori de progres pe calendar (1 linie / 2 linii / 3 linii)
 // =====================================================================================

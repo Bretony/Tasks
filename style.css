@@ -767,3 +767,138 @@ h1, h2, h3, h4, .modal-header h2, .sfat-card h4 {
     { padding: 8px 14px; 
       font-size: 14px; }
 }
+
+/* =================================================== */
+/* Zona Calendar Drop-down + Tranziție Cubic-Bezier    */
+/* =================================================== */
+.dropdown-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown-calendar {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 6px;
+    background-color: white;
+    border: 2px solid #ccc;
+    border-radius: 8px;
+    padding: 15px;
+    width: 340px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    transform-origin: top right;
+    transition: all 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dropdown-calendar.afisat {
+    display: block;
+    animation: aparitieCalendar 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes aparitieCalendar {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Stare compactă pe DESKTOP (doar când ziua aleasă are sarcini) */
+.dropdown-calendar.calendar-compact {
+    width: 275px;
+    padding: 10px;
+    opacity: 0.92;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.dropdown-calendar.calendar-compact:hover {
+    opacity: 1;
+}
+
+.dropdown-calendar.calendar-compact #luna-an {
+    font-size: 15px;
+    margin-bottom: 6px;
+}
+
+.dropdown-calendar.calendar-compact .zi-calendar {
+    padding: 5px 2px;
+    font-size: 13px;
+}
+
+/* =================================================== */
+/* Varianta Mobil: Bandă Orizontală Compactă           */
+/* =================================================== */
+@media (max-width: 768px) {
+    .dropdown-calendar {
+        position: static;
+        width: 100%;
+        margin-top: 10px;
+        padding: 16px;
+        transform-origin: top center;
+    }
+
+    .zi-calendar {
+        padding: 14px 4px;
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    /* Când ziua are sarcini -> se transformă într-o bandă orizontală pe 1 rând */
+    .dropdown-calendar.calendar-compact {
+        width: 100%;
+        padding: 8px 10px;
+        opacity: 0.96;
+        background-color: #f4fbfa;
+        border-color: teal;
+    }
+
+    .dropdown-calendar.calendar-compact #luna-an {
+        font-size: 13px;
+        margin-bottom: 6px;
+        text-align: left;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .dropdown-calendar.calendar-compact #luna-an::after {
+        content: "⤢ Extinde";
+        font-size: 12px;
+        color: #e65100;
+        font-weight: 600;
+    }
+
+    /* Ascundem capul de tabel (Lun, Mar...) în modul bandă */
+    .dropdown-calendar.calendar-compact .antet-zi-saptamana,
+    .dropdown-calendar.calendar-compact .celula-goala {
+        display: none;
+    }
+
+    /* Grila devine un rând orizontal derulabil */
+    .dropdown-calendar.calendar-compact #zile-calendar {
+        display: flex;
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 6px;
+        padding-bottom: 4px;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .dropdown-calendar.calendar-compact .zi-calendar {
+        flex: 0 0 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        font-size: 16px;
+        background-color: white;
+    }
+}
