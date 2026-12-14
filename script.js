@@ -1,3 +1,4 @@
+const todo_container = document.querySelector(".todo_container");
 const task_input = document.querySelector(".task_input");
 const btn_add = document.querySelector(".btn_add");
 const task_list = document.querySelector(".task_list");
@@ -79,6 +80,33 @@ task_input.addEventListener("blur", () => {
 });
 
 // =====================================================================================
+//         Funcție pentru micșorare calendar + centrare automată pe ziua portocalie
+// =====================================================================================
+function centreazaZiuaInBanda(zi) {
+  const elZi = document.querySelector(`.zi-calendar[data-zi="${zi}"]`);
+  const zileContainer = document.getElementById('zile-calendar');
+  if (elZi && zileContainer) {
+    const offsetStanga = elZi.offsetLeft - (zileContainer.clientWidth / 2) + (elZi.clientWidth / 2);
+    zileContainer.scrollTo({
+      left: Math.max(0, offsetStanga),
+      behavior: "smooth"
+    });
+  }
+}
+
+function actualizeazaStareCompactaCalendar(zi) {
+  const sarciniInZi = toateSarcinile[zi] || [];
+  if (sarciniInZi.length > 0 && calendar_container.classList.contains("afisat")) {
+    calendar_container.classList.add("calendar-compact");
+    setTimeout(() => {
+      centreazaZiuaInBanda(zi);
+    }, 150);
+  } else {
+    calendar_container.classList.remove("calendar-compact");
+  }
+}
+
+// =====================================================================================
 //         Funcții pentru salvare și afișare (Lista Activă + Bazinul Finalizate)
 // =====================================================================================
 function salveazaInLocalStorage() {
@@ -98,7 +126,6 @@ function afiseazaSarciniPentruZi(zi) {
     const zonaStanga = document.createElement("div");
     zonaStanga.classList.add("sarcina-stanga");
 
-    // Căsuță de selectare pentru export (doar pentru sarcinile active)
     if (!sarcina.completat) {
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
@@ -112,7 +139,6 @@ function afiseazaSarciniPentruZi(zi) {
     zonaStanga.appendChild(spanText);
     li.appendChild(zonaStanga);
 
-    // Container pentru butoanele din dreapta (Gata/Refă + Șterge)
     const zonaButoane = document.createElement("div");
     zonaButoane.classList.add("actiuni-sarcina");
 
@@ -139,6 +165,7 @@ function afiseazaSarciniPentruZi(zi) {
       toateSarcinile[zi].splice(index, 1);
       salveazaInLocalStorage();
       afiseazaSarciniPentruZi(zi);
+      actualizeazaStareCompactaCalendar(zi);
     });
 
     zonaButoane.appendChild(toggleBtn);
@@ -198,8 +225,6 @@ function randeazaContacte() {
 btn_toggle_contact.addEventListener("click", () => {
   const esteAscuns = zona_contact_nou.style.display === "none";
   zona_contact_nou.style.display = esteAscuns ? "flex" : "none";
-  
-  // Activează sau dezactivează apariția butoanelor "×" de ștergere
   lista_butoane_prietene.classList.toggle("mod-editare", esteAscuns);
   btn_toggle_contact.textContent = esteAscuns ? "✓ Gata editarea" : "+ / Editează";
 
@@ -229,33 +254,26 @@ function obtineTextDeTrimis(numeDestinatar) {
   if (sarciniZi.length === 0) return null;
 
   const bifate = Array.from(document.querySelectorAll(".checkbox-export:checked"))
-                      .map(cb => cb.dataset.textSarcina);
-
-  const listaFinala = bifate.length > 0 ? bifate : sarciniZi.map(s => s.text);
-
-  const salut = numeDestinatar ? "Bună " + numeDestinatar + "! " : "Bună! ";
-  const antet = salut + "Uite lista pentru " + ziSelectata + " " + numeLunaCapitalizat + ":\n";
-  const elemente = listaFinala.map(item => "• " + item).join("\n");
-
-  return antet + elemente;
+.map(cb => cb.dataset.textSarcina);
+const listaFinala = bifate.length > 0 ? bifate : sarciniZi.map(s => s.text);
+const salut = numeDestinatar ? "Bună " + numeDestinatar + "! " : "Bună! ";
+const antet = salut + "Uite lista pentru " + ziSelectata + " " + numeLunaCapitalizat + ":\n";
+const elemente = listaFinala.map(item => "• " + item).join("\n");
+return antet + elemente;
 }
-
 function trimiteListaCatre(numePrietena) {
-  const mesaj = obtineTextDeTrimis(numePrietena);
-
-  if (!mesaj) {
-    mesaj_confirmare_export.textContent = "Nu există sarcini active în această zi pentru a fi trimise.";
-    return;
-  }
-
-  const pachetMesaj = {
-    destinatar: numePrietena,
-    dataLista: ziSelectata + " " + numeLunaCapitalizat,
-    continut: mesaj,
-    trimisLa: new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
-  };
-
-  istoricMesaje.unshift(pachetMesaj);
+const mesaj = obtineTextDeTrimis(numePrietena);
+if (!mesaj) {
+mesaj_confirmare_export.textContent = "Nu există sarcini active în această zi pentru a fi trimise.";
+return;
+}
+const pachetMesaj = {
+destinatar: numePrietena,
+dataLista: ziSelectata + " " + numeLunaCapitalizat,
+continut: mesaj,
+trimisLa: new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
+};
+istoricMesaje.unshift(pachetMesaj);
 localStorage.setItem("mesaje_interne_trimise", JSON.stringify(istoricMesaje));
 randeazaMesajeTrimise();
 navigator.clipboard.writeText(mesaj).catch(() => {});
@@ -304,6 +322,7 @@ btn_zi.addEventListener("click", () => {
 const esteDeschis = calendar_container.classList.contains("afisat");
 if (esteDeschis) {
 calendar_container.classList.remove("afisat", "calendar-compact");
+todo_container.classList.remove("calendar-deschis");
 btn_zi.classList.remove("deschis", "are-selectie");
 const anterior = document.querySelector('.selectat');
 if (anterior) {
@@ -316,11 +335,12 @@ mesaj_confirmare_export.textContent = "";
 } else {
 calendar_container.classList.add("afisat");
 calendar_container.classList.remove("calendar-compact");
+todo_container.classList.add("calendar-deschis");
 btn_zi.classList.add("deschis");
 }
 });
 // =====================================================================================
-//         Adăugare Sarcină Nouă (închide tastatura automat pe telefon)
+//         Adăugare Sarcină Nouă (închide tastatura + micșorează calendarul pe ziua aleasă)
 // =====================================================================================
 function adaugaSarcina() {
 const text = task_input.value.trim();
@@ -335,8 +355,9 @@ completat: false
 salveazaInLocalStorage();
 afiseazaSarciniPentruZi(ziSelectata);
 task_input.value = "";
-// Ascunde tastatura virtuală după adăugare ca să elibereze ecranul
 task_input.blur();
+// Micșorează calendarul imediat după adăugare și centrează pe data portocalie
+actualizeazaStareCompactaCalendar(ziSelectata);
 }
 }
 btn_add.addEventListener("click", adaugaSarcina);
@@ -388,17 +409,7 @@ ziSelectata = zi;
 text_zi_buton.textContent = zi + " " + numeLunaCapitalizat;
 afiseazaSarciniPentruZi(zi);
 mesaj_confirmare_export.textContent = "";
-// Verificăm dacă ziua aleasă are sarcini (active sau finalizate)
-const sarciniInZi = toateSarcinile[zi] || [];
-if (sarciniInZi.length > 0) {
-calendar_container.classList.add("calendar-compact");
-// Centrează ziua aleasă în banda orizontală pe mobil
-setTimeout(() => {
-el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-}, 120);
-} else {
-calendar_container.classList.remove("calendar-compact");
-}
+actualizeazaStareCompactaCalendar(zi);
 });
 zileContainer.appendChild(el);
 }
