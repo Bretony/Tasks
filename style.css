@@ -950,3 +950,56 @@ h1, h2, h3, h4, .modal-header h2, .sfat-card h4 {
     }
 }
 
+/* =================================================== */
+/* Fix Mobil Portret: Delimitare completă a calendarului */
+/* =================================================== */
+@media (max-width: 768px) {
+    /* Scoatem înălțimea fixă de 54px de pe wrapper ca să crească odată cu calendarul */
+    .dropdown-wrapper {
+        display: block;
+        width: 100%;
+        height: auto !important;
+        position: relative;
+    }
+
+    .btn_add, .btn_add_zi {
+        width: 100%;
+        height: 54px;
+    }
+
+    .dropdown-calendar {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        right: auto !important;
+        display: none;
+        width: 100%;
+        margin-top: 10px;
+        margin-bottom: 16px;
+        padding: 14px;
+        box-sizing: border-box;
+    }
+
+    .dropdown-calendar.afisat {
+        display: block !important;
+    }
+
+    .dropdown-calendar.calendar-compact {
+        padding: 10px 12px;
+        margin-top: 10px;
+        margin-bottom: 18px;
+        background-color: #f4fbfa;
+        border: 2px solid teal;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Delimitare vizuală clară între zona de sus (calendar) și lista de sarcini */
+    .titlu-sectiune {
+        margin-top: 18px !important;
+        padding-top: 14px;
+        border-top: 2px solid #e0e0e0;
+        clear: both;
+        position: relative;
+        z-index: 1;
+    }
+}
