@@ -137,12 +137,12 @@
 
     <script src="https://jsdelivr.net"></script>
     <script src="script.js"></script>
-    <script>
+      <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
-                navigator.serviceWorker.register("./sw.js")
-                    .then(() => console.log("Service Worker înregistrat cu succes!"))
-                    .catch((err) => console.log("Eroare Service Worker:", err));
+                navigator.serviceWorker.register("./sw.js").then((reg) => {
+                    reg.update(); // Forțează verificarea imediată a fișierelor noi
+                }).catch((err) => console.log("Eroare Service Worker:", err));
             });
         }
     </script>
