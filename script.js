@@ -122,7 +122,7 @@ function afiseazaSarciniPentruZi(zi) {
       toggleBtn.textContent = "↩ Refă";
       toggleBtn.classList.add("btn-refa");
     } else {
-      toggleBtn.textContent = "✓ Gata";
+      toggleBtn.textContent = "✓ Facut";
       toggleBtn.classList.add("btn-gata");
     }
 
