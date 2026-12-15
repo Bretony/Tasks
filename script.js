@@ -16,12 +16,13 @@ function obtineSupabase() {
 // =====================================================================================
 //         Helper: Cerere Supabase cu limită de timp (15 secunde)
 // =====================================================================================
-function cuTimeout(promisiune, ms = 15000) {
+function cuTimeout(promisiune, ms = 4000) {
   const timeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error("Serverul nu a răspuns în 15 secunde")), ms)
+    setTimeout(() => reject(new Error("Serverul nu a răspuns în 4 secunde")), ms)
   );
   return Promise.race([promisiune, timeout]);
 }
+
 
 // =====================================================================================
 //         Referințe Elemente DOM
