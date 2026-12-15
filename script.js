@@ -5,16 +5,20 @@ const SUPABASE_URL = "https://uytyjmkuccnqpaqqhinu.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5dHlqbWt1Y2NucXBhcXFoaW51Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM4OTAsImV4cCI6MjExMjc3OTg5MH0.sH06crbTKLMPFx3bNcK0Z5ANFL4Xar8L_pd6G_EC3xE";
 
 let supabaseClient = null;
-if (window.supabase && typeof window.supabase.createClient === "function") {
-  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function obtineSupabase() {
+  if (!supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+  return supabaseClient;
 }
 
 // =====================================================================================
-//         Helper: Cerere Supabase cu limită de timp (Timeout 7 secunde)
+//         Helper: Cerere Supabase cu limită de timp (15 secunde)
 // =====================================================================================
-function cuTimeout(promisiune, ms = 7000) {
+function cuTimeout(promisiune, ms = 15000) {
   const timeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error("Conexiune lentă (Timeout)")), ms)
+    setTimeout(() => reject(new Error("Serverul nu a răspuns în 15 secunde")), ms)
   );
   return Promise.race([promisiune, timeout]);
 }
@@ -398,91 +402,105 @@ const elemente = listaFinala.map(item => "• " + item).join("\n");
 return antet + elemente;
 }
 let trimitereInCurs = false;
+
 async function trimiteListaCatre(numePrietena) {
-if (trimitereInCurs) return;
-const listaFinala = obtineSarciniSelectate();
-const mesaj = obtineTextDeTrimis(numePrietena);
-if (!mesaj || listaFinala.length === 0) {
-mesaj_confirmare_export.textContent =
-"Nu există sarcini active în această zi pentru a fi trimise.";
-return;
+  if (trimitereInCurs) return;
+
+  const listaFinala = obtineSarciniSelectate();
+  const mesaj = obtineTextDeTrimis(numePrietena);
+  if (!mesaj || listaFinala.length === 0) {
+    mesaj_confirmare_export.textContent = "Nu există sarcini active în această zi pentru a fi trimise.";
+    return;
+  }
+
+  trimitereInCurs = true;
+  mesaj_confirmare_export.textContent = "⏳ Se trimite către " + numePrietena + "...";
+  let eroareCloud = null;
+
+  const client = obtineSupabase();
+
+  if (client) {
+    try {
+      const { error } = await cuTimeout(
+        client.from("sarcini_trimise").insert([
+          {
+            expeditor: utilizatorCurent || "O prietenă",
+            destinatar: numePrietena,
+            data_lista: ziSelectata + " " + numeLunaCapitalizat,
+            zi_numar: ziSelectata,
+            sarcini: listaFinala,
+            citit: false
+          }
+        ])
+      );
+      eroareCloud = error;
+    } catch (err) {
+      eroareCloud = err;
+    }
+  } else {
+    eroareCloud = new Error("Librăria Supabase nu este încărcată");
+  }
+
+  const pachetMesaj = {
+    destinatar: numePrietena,
+    dataLista: ziSelectata + " " + numeLunaCapitalizat,
+    continut: mesaj,
+    trimisLa: new Date().toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })
+  };
+
+  istoricMesaje.unshift(pachetMesaj);
+  localStorage.setItem("mesaje_interne_trimise", JSON.stringify(istoricMesaje));
+  randeazaMesajeTrimise();
+  navigator.clipboard.writeText(mesaj).catch(() => {});
+
+  if (eroareCloud) {
+    console.error("Detaliu eroare Supabase:", eroareCloud);
+    mesaj_confirmare_export.textContent =
+      "⚠️ Eroare trimitere (" + (eroareCloud.message || "rețea lentă") + "). Salvat local!";
+  } else {
+    mesaj_confirmare_export.textContent =
+      "✅ Trimis direct în aplicația lui " + numePrietena + "!";
+  }
+
+  trimitereInCurs = false;
 }
-trimitereInCurs = true;
-mesaj_confirmare_export.textContent = "⏳ Se trimite către " + numePrietena + "...";
-let eroareCloud = null;
-if (supabaseClient) {
-try {
-const { error } = await cuTimeout(
-supabaseClient.from("sarcini_trimise").insert([
-{
-expeditor: utilizatorCurent || "O prietenă",
-destinatar: numePrietena,
-data_lista: ziSelectata + " " + numeLunaCapitalizat,
-zi_numar: ziSelectata,
-sarcini: listaFinala,
-citit: false
-}
-])
-);
-eroareCloud = error;
-} catch (err) {
-eroareCloud = err;
-}
-}
-const pachetMesaj = {
-destinatar: numePrietena,
-dataLista: ziSelectata + " " + numeLunaCapitalizat,
-continut: mesaj,
-trimisLa: new Date().toLocaleTimeString("ro-RO", {
-hour: "2-digit",
-minute: "2-digit"
-})
-};
-istoricMesaje.unshift(pachetMesaj);
-localStorage.setItem("mesaje_interne_trimise", JSON.stringify(istoricMesaje));
-randeazaMesajeTrimise();
-navigator.clipboard.writeText(mesaj).catch(() => {});
-if (eroareCloud || !supabaseClient) {
-console.error("Eroare Supabase:", eroareCloud);
-mesaj_confirmare_export.textContent =
-"⚠️ Rețea lentă. Salvat local și copiat în clipboard!";
-} else {
-mesaj_confirmare_export.textContent =
-"✅ Trimis direct în aplicația lui " + numePrietena + "!";
-}
-trimitereInCurs = false;
-}
+
 // =====================================================================================
 //         Verificare și preluare sarcini primite din Supabase
 // =====================================================================================
 let verificareInCurs = false;
+
 async function verificaSarciniPrimite() {
-if (!utilizatorCurent || !supabaseClient || verificareInCurs) {
-if (!utilizatorCurent && zona_sarcini_primite) {
-zona_sarcini_primite.style.display = "none";
+  const client = obtineSupabase();
+  if (!utilizatorCurent || !client || verificareInCurs) {
+    if (!utilizatorCurent && zona_sarcini_primite) {
+      zona_sarcini_primite.style.display = "none";
+    }
+    return;
+  }
+
+  verificareInCurs = true;
+  try {
+    const { data, error } = await cuTimeout(
+      client
+        .from("sarcini_trimise")
+        .select("*")
+        .ilike("destinatar", utilizatorCurent)
+        .eq("citit", false)
+        .order("created_at", { ascending: false })
+    );
+
+    if (!error && data) {
+      pachetePrimiteCurente = data;
+      randeazaSarciniPrimite();
+    }
+  } catch (err) {
+    console.warn("Verificare întârziată:", err.message);
+  } finally {
+    verificareInCurs = false;
+  }
 }
-return;
-}
-verificareInCurs = true;
-try {
-const { data, error } = await cuTimeout(
-supabaseClient
-.from("sarcini_trimise")
-.select("*")
-.ilike("destinatar", utilizatorCurent)
-.eq("citit", false)
-.order("created_at", { ascending: false })
-);
-if (!error && data) {
-pachetePrimiteCurente = data;
-randeazaSarciniPrimite();
-}
-} catch (err) {
-console.warn("Verificare întârziată:", err.message);
-} finally {
-verificareInCurs = false;
-}
-}
+
 function randeazaSarciniPrimite() {
 const numar = pachetePrimiteCurente.length;
 if (numar === 0) {
@@ -557,22 +575,26 @@ salveazaInLocalStorage();
 afiseazaSarciniPentruZi(ziSelectata);
 await marcheazaPachetCitit(pachet.id);
 }
+
 async function marcheazaPachetCitit(idPachet) {
-pachetePrimiteCurente = pachetePrimiteCurente.filter(p => p.id !== idPachet);
-randeazaSarciniPrimite();
-if (supabaseClient) {
-try {
-await cuTimeout(
-supabaseClient
-.from("sarcini_trimise")
-.update({ citit: true })
-.eq("id", idPachet)
-);
-} catch (err) {
-console.warn("Nu s-a putut marca citit imediat:", err.message);
+  pachetePrimiteCurente = pachetePrimiteCurente.filter(p => p.id !== idPachet);
+  randeazaSarciniPrimite();
+
+  const client = obtineSupabase();
+  if (client) {
+    try {
+      await cuTimeout(
+        client
+          .from("sarcini_trimise")
+          .update({ citit: true })
+          .eq("id", idPachet)
+      );
+    } catch (err) {
+      console.warn("Nu s-a putut marca citit imediat:", err.message);
+    }
+  }
 }
-}
-}
+
 if (btn_preia_toate_primite) {
 btn_preia_toate_primite.addEventListener("click", async () => {
 btn_preia_toate_primite.disabled = true;
@@ -586,31 +608,36 @@ btn_preia_toate_primite.disabled = false;
 //         Realtime + Reconectare automată când telefonul iese din stand-by
 // =====================================================================================
 let canalRealtime = null;
+
 function aboneazaLaRealtime() {
-if (!supabaseClient) return;
-if (canalRealtime) {
-supabaseClient.removeChannel(canalRealtime);
-canalRealtime = null;
+  const client = obtineSupabase();
+  if (!client) return;
+
+  if (canalRealtime) {
+    client.removeChannel(canalRealtime);
+    canalRealtime = null;
+  }
+  if (!utilizatorCurent) return;
+
+  canalRealtime = client
+    .channel("canal-sarcini-" + utilizatorCurent.toLowerCase())
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "sarcini_trimise" },
+      (payload) => {
+        if (
+          payload.new &&
+          payload.new.destinatar &&
+          payload.new.destinatar.toLowerCase() === utilizatorCurent.toLowerCase()
+        ) {
+          redaSunetClopotel();
+          verificaSarciniPrimite();
+        }
+      }
+    )
+    .subscribe();
 }
-if (!utilizatorCurent) return;
-canalRealtime = supabaseClient
-.channel("canal-sarcini-" + utilizatorCurent.toLowerCase())
-.on(
-"postgres_changes",
-{ event: "INSERT", schema: "public", table: "sarcini_trimise" },
-(payload) => {
-if (
-payload.new &&
-payload.new.destinatar &&
-payload.new.destinatar.toLowerCase() === utilizatorCurent.toLowerCase()
-) {
-redaSunetClopotel();
-verificaSarciniPrimite();
-}
-}
-)
-.subscribe();
-}
+
 document.addEventListener("visibilitychange", () => {
 if (document.visibilityState === "visible") {
 verificaSarciniPrimite();
