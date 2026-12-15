@@ -111,23 +111,63 @@ function seteazaUtilizator(fortat) {
   }
 }
 
-function redaSunetClopotel() {
+let audioCtxGlobal = null;
+
+function deblocheazaAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.15, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.45);
+    if (!AudioCtx) return;
+    if (!audioCtxGlobal) {
+      audioCtxGlobal = new AudioCtx();
+    }
+    if (audioCtxGlobal.state === "suspended") {
+      audioCtxGlobal.resume();
+    }
   } catch (e) {}
 }
+
+// Deblocăm sunetul imediat ce utilizatorul atinge orice pe telefon
+document.addEventListener("touchstart", deblocheazaAudio, { once: true });
+document.addEventListener("click", deblocheazaAudio, { once: true });
+
+function redaSunetClopotel() {
+  try {
+    deblocheazaAudio();
+    if (!audioCtxGlobal) return;
+
+    const acumTimp = audioCtxGlobal.currentTime;
+
+    // Prima notă (Ding)
+    const osc1 = audioCtxGlobal.createOscillator();
+    const gain1 = audioCtxGlobal.createGain();
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(987.77, acumTimp); // Si5
+    gain1.gain.setValueAtTime(0.25, acumTimp);
+    gain1.gain.exponentialRampToValueAtTime(0.001, acumTimp + 0.35);
+    osc1.connect(gain1);
+    gain1.connect(audioCtxGlobal.destination);
+    osc1.start(acumTimp);
+    osc1.stop(acumTimp + 0.35);
+
+    // A doua notă (Dong - mai înaltă)
+    const osc2 = audioCtxGlobal.createOscillator();
+    const gain2 = audioCtxGlobal.createGain();
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(1318.51, acumTimp + 0.16); // Mi6
+    gain2.gain.setValueAtTime(0.25, acumTimp + 0.16);
+    gain2.gain.exponentialRampToValueAtTime(0.001, acumTimp + 0.6);
+    osc2.connect(gain2);
+    gain2.connect(audioCtxGlobal.destination);
+    osc2.start(acumTimp + 0.16);
+    osc2.stop(acumTimp + 0.6);
+
+    // Adăugăm și o scurtă vibrație pe telefon (dacă e suportată)
+    if (navigator.vibrate) {
+      navigator.vibrate([150, 80, 150]);
+    }
+  } catch (e) {}
+}
+
 
 if (btn_schimba_utilizator) {
   btn_schimba_utilizator.addEventListener("click", () => {
@@ -139,6 +179,7 @@ if (btn_schimba_utilizator) {
 
 if (btn_clopotel) {
   btn_clopotel.addEventListener("click", () => {
+    redaSunetClopotel()
     if (pachetePrimiteCurente.length === 0) {
       mesaj_confirmare_export.textContent = "🔔 Nu ai sarcini noi primite momentan.";
       setTimeout(() => {
@@ -441,12 +482,12 @@ async function trimiteListaCatre(numePrietena) {
 
   trimitereInCurs = true;
   mesaj_confirmare_export.textContent = "⏳ Se trimite către " + numePrietena + "...";
-  let eroareCloud = null;
 
-  const client = obtineSupabase();
+  try {
+    let eroareCloud = null;
+    const client = await incarcaLibrariaSupabase();
 
-  if (client) {
-    try {
+    if (client) {
       const { error } = await cuTimeout(
         client.from("sarcini_trimise").insert([
           {
@@ -457,47 +498,55 @@ async function trimiteListaCatre(numePrietena) {
             sarcini: listaFinala,
             citit: false
           }
-        ])
+        ]),
+        8000
       );
       eroareCloud = error;
-    } catch (err) {
-      eroareCloud = err;
+    } else {
+      eroareCloud = new Error("Nu s-a putut încărca conexiunea Supabase");
     }
-  } else {
-    eroareCloud = new Error("Librăria Supabase nu este încărcată");
-  }
 
-  const pachetMesaj = {
-    destinatar: numePrietena,
-    dataLista: ziSelectata + " " + numeLunaCapitalizat,
-    continut: mesaj,
-    trimisLa: new Date().toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })
-  };
+    const pachetMesaj = {
+      destinatar: numePrietena,
+      dataLista: ziSelectata + " " + numeLunaCapitalizat,
+      continut: mesaj,
+      trimisLa: new Date().toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })
+    };
 
-  istoricMesaje.unshift(pachetMesaj);
-  localStorage.setItem("mesaje_interne_trimise", JSON.stringify(istoricMesaje));
-  randeazaMesajeTrimise();
-  navigator.clipboard.writeText(mesaj).catch(() => {});
+    istoricMesaje.unshift(pachetMesaj);
+    localStorage.setItem("mesaje_interne_trimise", JSON.stringify(istoricMesaje));
+    randeazaMesajeTrimise();
 
-  if (eroareCloud) {
-    console.error("Detaliu eroare Supabase:", eroareCloud);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(mesaj).catch(() => {});
+    }
+
+    if (eroareCloud) {
+      console.error("Detaliu eroare Supabase:", eroareCloud);
+      mesaj_confirmare_export.textContent =
+        "⚠️ Eroare (" + (eroareCloud.message || "necunoscută") + "). Salvat local!";
+    } else {
+      mesaj_confirmare_export.textContent =
+        "✅ Trimis direct în aplicația lui " + numePrietena + "!";
+    }
+  } catch (err) {
+    console.error("Eroare neașteptată la trimitere:", err);
     mesaj_confirmare_export.textContent =
-      "⚠️ Eroare trimitere (" + (eroareCloud.message || "rețea lentă") + "). Salvat local!";
-  } else {
-    mesaj_confirmare_export.textContent =
-      "✅ Trimis direct în aplicația lui " + numePrietena + "!";
+      "⚠️ Eroare (" + (err.message || "timp expirat") + "). Încearcă din nou!";
+  } finally {
+    // Indiferent ce se întâmplă, deblocăm butonul și scoatem clepsidra
+    trimitereInCurs = false;
   }
-
-  trimitereInCurs = false;
 }
+
 
 // =====================================================================================
 //         Verificare și preluare sarcini primite din Supabase
 // =====================================================================================
 let verificareInCurs = false;
 
-async function verificaSarciniPrimite() {
-  const client = obtineSupabase();
+async function verificaSarciniPrimite(faraSunet = false) {
+  const client = await incarcaLibrariaSupabase();
   if (!utilizatorCurent || !client || verificareInCurs) {
     if (!utilizatorCurent && zona_sarcini_primite) {
       zona_sarcini_primite.style.display = "none";
@@ -517,8 +566,14 @@ async function verificaSarciniPrimite() {
     );
 
     if (!error && data) {
+      const numarAnterior = pachetePrimiteCurente.length;
       pachetePrimiteCurente = data;
       randeazaSarciniPrimite();
+
+      // Sună doar dacă au apărut sarcini noi și nu a sunat deja Realtime-ul
+      if (!faraSunet && data.length > numarAnterior) {
+        redaSunetClopotel();
+      }
     }
   } catch (err) {
     console.warn("Verificare întârziată:", err.message);
@@ -526,6 +581,8 @@ async function verificaSarciniPrimite() {
     verificareInCurs = false;
   }
 }
+
+
 
 function randeazaSarciniPrimite() {
 const numar = pachetePrimiteCurente.length;
@@ -657,12 +714,13 @@ async function aboneazaLaRealtime() {
           payload.new.destinatar.toLowerCase() === utilizatorCurent.toLowerCase()
         ) {
           redaSunetClopotel();
-          verificaSarciniPrimite();
+          verificaSarciniPrimite(true);
         }
       }
     )
     .subscribe();
 }
+
 
 document.addEventListener("visibilitychange", () => {
 if (document.visibilityState === "visible") {
