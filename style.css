@@ -1065,4 +1065,78 @@ h1, h2, h3, h4, .modal-header h2, .sfat-card h4 {
         position: relative;
         z-index: 1;
     }
+
+    .dropdown-calendar.calendar-compact {
+        padding: 10px 8px;
+    }
+
+    .dropdown-calendar.calendar-compact #luna-an {
+        font-size: 15px;
+        margin-bottom: 8px;
+        cursor: pointer;
+    }
+
+    /* Transformăm grila de 7 coloane într-o bandă orizontală derulabilă */
+    .dropdown-calendar.calendar-compact #zile-calendar {
+        display: flex;
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 8px;
+        padding: 4px 12px 10px 12px;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Ascundem numele zilelor (Lun, Mar...) și celulele goale în banda compactă */
+    .dropdown-calendar.calendar-compact .antet-zi-saptamana,
+    .dropdown-calendar.calendar-compact .celula-goala {
+        display: none;
+    }
+
+    /* Fiecare zi devine un buton pătrat clar în bandă */
+    .dropdown-calendar.calendar-compact .zi-calendar {
+        flex: 0 0 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        font-size: 16px;
+        font-weight: bold;
+    }
+
+    /* Ne asigurăm că DATA CURENTĂ rămâne vizibilă (albastră) și în modul compact */
+    .dropdown-calendar.calendar-compact .zi-calendar.zi-curenta {
+        background-color: #007bff !important;
+        color: #ffffff !important;
+        border: 2px solid #0056b3;
+    }
+
+    /* Dacă data curentă este și cea selectată, câștigă portocaliul dar păstrează un contur albastru */
+    .dropdown-calendar.calendar-compact .zi-calendar.zi-curenta.selectat {
+        background-color: darkorange !important;
+        color: #ffffff !important;
+        box-shadow: 0 0 0 2px #007bff;
+    }
+}
+
+/* Protecție simplă dacă telefonul este întors pe orizontală (landscape) */
+@media (max-height: 500px) and (orientation: landscape) {
+    .todo_container {
+        width: 95%;
+        margin: 10px auto;
+    }
+
+    /* Când scrii în landscape, câmpul rămâne compact ca să încapă deasupra tastaturii */
+    .task_input.input-activ {
+        height: 46px;
+        font-size: 16px;
+    }
+
+    /* Calendarul rămâne în bandă compactă pe orizontală ca să nu ocupe tot ecranul */
+    .dropdown-calendar {
+        position: static;
+        width: 100%;
+        padding: 8px;
+    }
 }
