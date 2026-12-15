@@ -5,13 +5,38 @@ const SUPABASE_URL = "https://uytyjmkuccnqpaqqhinu.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5dHlqbWt1Y2NucXBhcXFoaW51Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDM4OTAsImV4cCI6MjExMjc3OTg5MH0.sH06crbTKLMPFx3bNcK0Z5ANFL4Xar8L_pd6G_EC3xE";
 
 let supabaseClient = null;
+let incarcareSupabasePromisiune = null;
 
-function obtineSupabase() {
-  if (!supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  }
-  return supabaseClient;
+function incarcaLibrariaSupabase() {
+  if (supabaseClient) return Promise.resolve(supabaseClient);
+  if (incarcareSupabasePromisiune) return incarcareSupabasePromisiune;
+
+  incarcareSupabasePromisiune = new Promise((resolve) => {
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      resolve(supabaseClient);
+      return;
+    }
+
+    const script = document.createElement("script");
+    // ---> AICI ESTE LINIA RESPECTIVĂ:
+    script.src = "https://" + "cdn.jsdelivr.net" + "/npm/@supabase/supabase-js@2";
+    script.async = true;
+    script.onload = () => {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+      resolve(supabaseClient);
+    };
+    script.onerror = () => resolve(null);
+    document.head.appendChild(script);
+  });
+
+  return incarcareSupabasePromisiune;
 }
+
+// Pornim încărcarea în fundal imediat ce se deschide pagina
+incarcaLibrariaSupabase();
 
 // =====================================================================================
 //         Helper: Cerere Supabase cu limită de timp (15 secunde)
@@ -610,8 +635,8 @@ btn_preia_toate_primite.disabled = false;
 // =====================================================================================
 let canalRealtime = null;
 
-function aboneazaLaRealtime() {
-  const client = obtineSupabase();
+async function aboneazaLaRealtime() {
+  const client = await incarcaLibrariaSupabase();
   if (!client) return;
 
   if (canalRealtime) {
