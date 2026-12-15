@@ -917,6 +917,162 @@ h1, h2, h3, h4, .modal-header h2, .sfat-card h4 {
     box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
+/* =================================================== */
+/* Stilizare Buton "Schimbă" & "Adaugă toate"          */
+/* =================================================== */
+.utilizator-curent-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 14px;
+    color: #444;
+}
+
+.btn-mic-user {
+    background-color: #e0f2f1;
+    color: teal;
+    border: 1.5px solid teal;
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-mic-user:hover,
+.btn-mic-user:active {
+    background-color: teal;
+    color: white;
+}
+
+.btn-preia-toate {
+    background-color: #2e7d32;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(46, 125, 50, 0.25);
+    transition: background-color 0.2s ease;
+}
+
+.btn-preia-toate:hover,
+.btn-preia-toate:active {
+    background-color: #1b5e20;
+}
+
+/* =================================================== */
+/* Ajustări Mobil Portret: Clopoțel & Sarcini Primite  */
+/* =================================================== */
+@media (max-width: 768px) {
+    /* 1. Aliniem antetul sus, cu clopoțelul în dreapta pe aceeași linie cu Utilizator */
+    .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: nowrap;
+        gap: 10px;
+    }
+
+    .header-actiuni-dreapta {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+        flex-shrink: 0;
+        margin-top: 4px;
+    }
+
+    .btn-clopotel {
+        width: 44px;
+        height: 44px;
+        font-size: 20px;
+        background-color: #f0f9f8;
+        border: 2px solid teal;
+        border-radius: 50%;
+    }
+
+    .btn-sfaturi {
+        padding: 7px 12px;
+        font-size: 13px;
+    }
+
+    /* 2. Aerisim zona "Sarcini primite" și bulinele (bullets) spre dreapta */
+    .zona-sarcini-primite {
+        margin-top: 18px;
+        padding: 16px 16px 16px 20px;
+        background-color: #f0fdfa;
+        border: 1.5px solid #80cbc4;
+        border-radius: 10px;
+    }
+
+    .primite-header {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .primite-header h3 {
+        font-size: 16px;
+        color: #00695c;
+    }
+
+    .btn-preia-toate {
+        width: 100%;
+        text-align: center;
+        padding: 12px;
+        font-size: 15px;
+    }
+
+    .card-primit {
+        background-color: #ffffff;
+        border: 1px solid #b2dfdb;
+        border-left: 5px solid teal;
+        border-radius: 8px;
+        padding: 12px 14px 12px 18px;
+        margin-bottom: 12px;
+    }
+
+    .card-primit-meta {
+        font-size: 13px;
+        font-weight: bold;
+        color: teal;
+        margin-bottom: 8px;
+    }
+
+    /* Bulinele (bullets) împinse clar spre dreapta ca să nu fie tăiate */
+    .card-primit-lista {
+        list-style-type: disc;
+        padding-left: 24px;
+        margin-bottom: 12px;
+    }
+
+    .card-primit-lista li {
+        font-size: 16px;
+        line-height: 1.45;
+        color: #222;
+        margin-bottom: 6px;
+        padding-left: 4px;
+    }
+
+    .card-primit-actiuni {
+        display: flex;
+        gap: 10px;
+    }
+
+    .card-primit-actiuni button {
+        flex: 1;
+        padding: 10px;
+        font-size: 14px;
+    }
+}
+
 
 /* =================================================== */
 /* Desktop: Loc dedicat în dreapta ultimului buton     */
