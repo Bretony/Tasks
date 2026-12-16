@@ -657,6 +657,30 @@ h1, h2, h3, h4, .modal-header h2, .sfat-card h4 {
     display: inline-block;
 }
 
+.actiuni-grup-selectate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 14px 0;
+  padding: 8px 12px;
+  background-color: #f8f9fa;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.contor-selectate {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.butoane-grup {
+  display: flex;
+  gap: 8px;
+}
+
+
 /* =================================================== */
 /* Varianta Mobil & Accesibilitate Bunici              */
 /* =================================================== */

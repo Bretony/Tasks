@@ -89,6 +89,11 @@ const lista_mesaje_trimise = document.getElementById("lista-mesaje-trimise");
 const contor_trimise = document.getElementById("contor-trimise");
 const btn_goleste_trimise = document.getElementById("btn-goleste-trimise");
 
+const zona_actiuni_grup = document.getElementById("actiuni-grup-selectate");
+const contor_selectate = document.getElementById("contor-selectate");
+const btn_gata_selectate = document.getElementById("btn-gata-selectate");
+const btn_sterge_selectate = document.getElementById("btn-sterge-selectate");
+
 // =====================================================================================
 //         Identificare Utilizator Curent + Clopoțel Notificări
 // =====================================================================================
@@ -247,9 +252,60 @@ if (text_zi_buton) {
 // =====================================================================================
 //         Salvare și Afișare Sarcini în Pagină (Partea esențială)
 // =====================================================================================
+// =====================================================================================
+//         Salvare și Afișare Sarcini în Pagină (Partea esențială)
+// =====================================================================================
 function salveazaInLocalStorage() {
   localStorage.setItem("sarcini_lunare", JSON.stringify(toateSarcinile));
   actualizeazaIndicatoriCalendar();
+}
+
+function actualizeazaBaraSelectate() {
+  if (!zona_actiuni_grup) return;
+  const bifate = document.querySelectorAll(".checkbox-export:checked");
+  if (bifate.length > 0) {
+    zona_actiuni_grup.style.display = "flex";
+    if (contor_selectate) {
+      contor_selectate.textContent =
+        bifate.length === 1 ? "1 selectată" : bifate.length + " selectate";
+    }
+  } else {
+    zona_actiuni_grup.style.display = "none";
+  }
+}
+
+if (btn_gata_selectate) {
+  btn_gata_selectate.addEventListener("click", () => {
+    const bifate = document.querySelectorAll(".checkbox-export:checked");
+    bifate.forEach(cb => {
+      const idx = Number(cb.dataset.indexSarcina);
+      if (toateSarcinile[ziSelectata] && toateSarcinile[ziSelectata][idx]) {
+        toateSarcinile[ziSelectata][idx].completat = true;
+      }
+    });
+    salveazaInLocalStorage();
+    afiseazaSarciniPentruZi(ziSelectata);
+    actualizeazaStareCompactaCalendar(ziSelectata);
+  });
+}
+
+if (btn_sterge_selectate) {
+  btn_sterge_selectate.addEventListener("click", () => {
+    const bifate = Array.from(document.querySelectorAll(".checkbox-export:checked"));
+    const indecși = bifate
+      .map(cb => Number(cb.dataset.indexSarcina))
+      .sort((a, b) => b - a);
+
+    indecși.forEach(idx => {
+      if (toateSarcinile[ziSelectata]) {
+        toateSarcinile[ziSelectata].splice(idx, 1);
+      }
+    });
+
+    salveazaInLocalStorage();
+    afiseazaSarciniPentruZi(ziSelectata);
+    actualizeazaStareCompactaCalendar(ziSelectata);
+  });
 }
 
 function afiseazaSarciniPentruZi(zi) {
@@ -270,6 +326,8 @@ function afiseazaSarciniPentruZi(zi) {
       cb.type = "checkbox";
       cb.classList.add("checkbox-export");
       cb.dataset.textSarcina = sarcina.text;
+      cb.dataset.indexSarcina = index;
+      cb.addEventListener("change", actualizeazaBaraSelectate);
       stanga.appendChild(cb);
     }
 
@@ -324,6 +382,8 @@ function afiseazaSarciniPentruZi(zi) {
       task_list.appendChild(li);
     }
   });
+
+  actualizeazaBaraSelectate();
 }
 
 //  =====================================================================================
