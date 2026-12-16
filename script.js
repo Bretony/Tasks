@@ -585,85 +585,104 @@ async function verificaSarciniPrimite(faraSunet = false) {
 
 
 function randeazaSarciniPrimite() {
-const numar = pachetePrimiteCurente.length;
-if (numar === 0) {
-if (zona_sarcini_primite) zona_sarcini_primite.style.display = "none";
-if (badge_clopotel) badge_clopotel.style.display = "none";
-if (btn_clopotel) btn_clopotel.classList.remove("are-notificari");
-return;
+  const numar = pachetePrimiteCurente.length;
+  if (numar === 0) {
+    if (zona_sarcini_primite) zona_sarcini_primite.style.display = "none";
+    if (badge_clopotel) badge_clopotel.style.display = "none";
+    if (btn_clopotel) btn_clopotel.classList.remove("are-notificari");
+    return;
+  }
+
+  if (badge_clopotel) {
+    badge_clopotel.textContent = numar;
+    badge_clopotel.style.display = "flex";
+  }
+  if (btn_clopotel) {
+    btn_clopotel.classList.remove("are-notificari");
+    void btn_clopotel.offsetWidth;
+    btn_clopotel.classList.add("are-notificari");
+  }
+
+  zona_sarcini_primite.style.display = "block";
+  contor_primite.textContent = numar;
+  lista_sarcini_primite.innerHTML = "";
+
+  pachetePrimiteCurente.forEach(pachet => {
+    const li = document.createElement("li");
+    li.classList.add("card-primit");
+
+    const meta = document.createElement("div");
+    meta.classList.add("card-primit-meta");
+    meta.textContent = "De la " + pachet.expeditor + " • Pentru " + pachet.data_lista;
+
+    const ul = document.createElement("ul");
+    ul.classList.add("card-primit-lista");
+    (pachet.sarcini || []).forEach(textSarcina => {
+      const item = document.createElement("li");
+      item.textContent = textSarcina;
+      ul.appendChild(item);
+    });
+
+    const actiuni = document.createElement("div");
+    actiuni.classList.add("card-primit-actiuni");
+
+    const btnAccepta = document.createElement("button");
+    btnAccepta.type = "button";
+    btnAccepta.classList.add("btn-gata");
+    btnAccepta.textContent = "✓ Adaugă în lista mea";
+    btnAccepta.addEventListener("click", () => {
+      btnAccepta.disabled = true;
+      preiaPachetPrimit(pachet);
+    });
+
+    const btnSterge = document.createElement("button");
+    btnSterge.type = "button";
+    btnSterge.classList.add("btn-sterge");
+    btnSterge.textContent = "Șterge";
+    btnSterge.addEventListener("click", () => {
+      btnSterge.disabled = true;
+      stergePachetPrimit(pachet.id);
+    });
+
+    actiuni.appendChild(btnAccepta);
+    actiuni.appendChild(btnSterge);
+    li.appendChild(meta);
+    li.appendChild(ul);
+    li.appendChild(actiuni);
+    lista_sarcini_primite.appendChild(li);
+  });
 }
-if (badge_clopotel) {
-badge_clopotel.textContent = numar;
-badge_clopotel.style.display = "flex";
+
+async function stergePachetPrimit(idPachet) {
+  // 1. Scoatem imediat cardul din ecran pentru răspuns instant
+  pachetePrimiteCurente = pachetePrimiteCurente.filter(p => p.id !== idPachet);
+  randeazaSarciniPrimite();
+
+  // 2. Ștergem definitiv rândul din tabelul "sarcini_trimise" în Supabase
+  const client = await incarcaLibrariaSupabase();
+  if (client) {
+    try {
+      const { error } = await cuTimeout(
+        client
+          .from("sarcini_trimise")
+          .delete()
+          .eq("id", idPachet)
+      );
+      if (error) {
+        console.error("Eroare Supabase la ștergere:", error.message);
+      }
+    } catch (err) {
+      console.warn("Nu s-a putut șterge imediat din cloud:", err.message);
+    }
+  }
 }
-if (btn_clopotel) {
-btn_clopotel.classList.remove("are-notificari");
-void btn_clopotel.offsetWidth;
-btn_clopotel.classList.add("are-notificari");
-}
-zona_sarcini_primite.style.display = "block";
-contor_primite.textContent = numar;
-lista_sarcini_primite.innerHTML = "";
-pachetePrimiteCurente.forEach(pachet => {
-const li = document.createElement("li");
-li.classList.add("card-primit");
-const meta = document.createElement("div");
-meta.classList.add("card-primit-meta");
-meta.textContent = "De la " + pachet.expeditor + " • Pentru " + pachet.data_lista;
-const ul = document.createElement("ul");
-ul.classList.add("card-primit-lista");
-(pachet.sarcini || []).forEach(textSarcina => {
-const item = document.createElement("li");
-item.textContent = textSarcina;
-ul.appendChild(item);
-});
-const actiuni = document.createElement("div");
-actiuni.classList.add("card-primit-actiuni");
-const btnAccepta = document.createElement("button");
-btnAccepta.type = "button";
-btnAccepta.classList.add("btn-gata");
-btnAccepta.textContent = "✓ Adaugă în lista mea";
-btnAccepta.addEventListener("click", () => {
-btnAccepta.disabled = true;
-preiaPachetPrimit(pachet);
-});
-const btnIgnora = document.createElement("button");
-btnIgnora.type = "button";
-btnIgnora.classList.add("btn-sterge");
-btnIgnora.textContent = "Respinge";
-btnIgnora.addEventListener("click", () => {
-btnIgnora.disabled = true;
-marcheazaPachetCitit(pachet.id);
-});
-actiuni.appendChild(btnAccepta);
-actiuni.appendChild(btnIgnora);
-li.appendChild(meta);
-li.appendChild(ul);
-li.appendChild(actiuni);
-lista_sarcini_primite.appendChild(li);
-});
-}
-async function preiaPachetPrimit(pachet) {
-const ziDestinatie = pachet.zi_numar || ziSelectata;
-if (!toateSarcinile[ziDestinatie]) {
-toateSarcinile[ziDestinatie] = [];
-}
-(pachet.sarcini || []).forEach(textSarcina => {
-toateSarcinile[ziDestinatie].push({
-text: textSarcina + " (de la " + pachet.expeditor + ")",
-completat: false
-});
-});
-salveazaInLocalStorage();
-afiseazaSarciniPentruZi(ziSelectata);
-await marcheazaPachetCitit(pachet.id);
-}
+
 
 async function marcheazaPachetCitit(idPachet) {
   pachetePrimiteCurente = pachetePrimiteCurente.filter(p => p.id !== idPachet);
   randeazaSarciniPrimite();
 
-  const client = obtineSupabase();
+  const client = await incarcaLibrariaSupabase();
   if (client) {
     try {
       await cuTimeout(
