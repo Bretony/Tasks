@@ -653,30 +653,33 @@ function randeazaSarciniPrimite() {
   });
 }
 
-async function stergePachetPrimit(idPachet) {
-  // 1. Scoatem imediat cardul din ecran pentru răspuns instant
-  pachetePrimiteCurente = pachetePrimiteCurente.filter(p => p.id !== idPachet);
-  randeazaSarciniPrimite();
-
-  // 2. Ștergem definitiv rândul din tabelul "sarcini_trimise" în Supabase
-  const client = await incarcaLibrariaSupabase();
-  if (client) {
-    try {
-      const { error } = await cuTimeout(
-        client
-          .from("sarcini_trimise")
-          .delete()
-          .eq("id", idPachet)
-      );
-      if (error) {
-        console.error("Eroare Supabase la ștergere:", error.message);
-      }
-    } catch (err) {
-      console.warn("Nu s-a putut șterge imediat din cloud:", err.message);
+async function preiaPachetPrimit(pachet) {
+  try {
+    const ziDestinatie = Number(pachet.zi_numar) || ziSelectata;
+    if (!toateSarcinile[ziDestinatie]) {
+      toateSarcinile[ziDestinatie] = [];
     }
+
+    (pachet.sarcini || []).forEach(textSarcina => {
+      toateSarcinile[ziDestinatie].push({
+        text: textSarcina + " (de la " + pachet.expeditor + ")",
+        completat: false
+      });
+    });
+
+    ziSelectata = ziDestinatie;
+    if (text_zi_buton) {
+      text_zi_buton.textContent = ziSelectata + " " + numeLunaCapitalizat;
+    }
+
+    salveazaInLocalStorage();
+    afiseazaSarciniPentruZi(ziSelectata);
+
+    await marcheazaPachetCitit(pachet.id);
+  } catch (err) {
+    console.error("Eroare la preluarea pachetului:", err);
   }
 }
-
 
 async function marcheazaPachetCitit(idPachet) {
   pachetePrimiteCurente = pachetePrimiteCurente.filter(p => p.id !== idPachet);
@@ -697,15 +700,42 @@ async function marcheazaPachetCitit(idPachet) {
   }
 }
 
+async function stergePachetPrimit(idPachet) {
+  pachetePrimiteCurente = pachetePrimiteCurente.filter(p => p.id !== idPachet);
+  randeazaSarciniPrimite();
+
+  const client = await incarcaLibrariaSupabase();
+  if (client) {
+    try {
+      const { error } = await cuTimeout(
+        client
+          .from("sarcini_trimise")
+          .delete()
+          .eq("id", idPachet)
+      );
+      if (error) {
+        console.error("Eroare Supabase la ștergere:", error.message);
+      }
+    } catch (err) {
+      console.warn("Nu s-a putut șterge imediat din cloud:", err.message);
+    }
+  }
+}
+
 if (btn_preia_toate_primite) {
-btn_preia_toate_primite.addEventListener("click", async () => {
-btn_preia_toate_primite.disabled = true;
-for (const pachet of [...pachetePrimiteCurente]) {
-await preiaPachetPrimit(pachet);
+  btn_preia_toate_primite.addEventListener("click", async () => {
+    btn_preia_toate_primite.disabled = true;
+    try {
+      const listaDePreluat = [...pachetePrimiteCurente];
+      for (const pachet of listaDePreluat) {
+        await preiaPachetPrimit(pachet);
+      }
+    } finally {
+      btn_preia_toate_primite.disabled = false;
+    }
+  });
 }
-btn_preia_toate_primite.disabled = false;
-});
-}
+
 // =====================================================================================
 //         Realtime + Reconectare automată când telefonul iese din stand-by
 // =====================================================================================
