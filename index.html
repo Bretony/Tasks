@@ -144,19 +144,19 @@
     </div>
 
     
-<script src="script.js?v=8" defer></script>
+<script src="script.js?v=9" defer></script>
+
 
     <script>
-        if ("serviceWorker" in navigator) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker.getRegistrations().then((registrations) => {
-                    for (let registration of registrations) {
-                        registration.unregister();
-                    }
-                });
-            });
-        }
-    </script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch((err) => {
+        console.warn("Eroare Service Worker:", err);
+      });
+    });
+  }
+</script>
+
 
 </body>
 

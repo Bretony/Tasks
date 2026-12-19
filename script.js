@@ -182,11 +182,64 @@ if (btn_schimba_utilizator) {
   });
 }
 
+// =====================================================================================
+//   Notificări Push în fundal (când aplicația este închisă)
+// =====================================================================================
+const VAPID_PUBLIC_KEY = "PUNE_AICI_CHEIA_PUBLICA_VAPID"; // De la Pasul 5
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+async function asiguraAbonamentPush() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+  if (!utilizatorCurent || VAPID_PUBLIC_KEY === "PUNE_AICI_CHEIA_PUBLICA_VAPID") return;
+
+  try {
+    if (Notification.permission === "default") {
+      await Notification.requestPermission();
+    }
+    if (Notification.permission !== "granted") return;
+
+    const reg = await navigator.serviceWorker.ready;
+    let subscription = await reg.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+
+    const client = await incarcaLibrariaSupabase();
+    if (client && subscription) {
+      await client.from("push_subscriptions").delete().ilike("utilizator", utilizatorCurent);
+      await client.from("push_subscriptions").insert([
+        {
+          utilizator: utilizatorCurent,
+          subscription: subscription.toJSON()
+        }
+      ]);
+    }
+  } catch (err) {
+    console.warn("Notificări fundal:", err.message);
+  }
+}
+
 if (btn_clopotel) {
-  btn_clopotel.addEventListener("click", () => {
-    redaSunetClopotel()
+  btn_clopotel.addEventListener("click", async () => {
+    redaSunetClopotel();
+    await asiguraAbonamentPush();
+
     if (pachetePrimiteCurente.length === 0) {
-      mesaj_confirmare_export.textContent = "🔔 Nu ai sarcini noi primite momentan.";
+      mesaj_confirmare_export.textContent = "🔔 Notificările sunt active! Nu ai sarcini noi momentan.";
       setTimeout(() => {
         mesaj_confirmare_export.textContent = "";
       }, 3000);
@@ -199,6 +252,7 @@ if (btn_clopotel) {
     }
   });
 }
+
 
 // =====================================================================================
 //         Modal Sfaturi Organizare
