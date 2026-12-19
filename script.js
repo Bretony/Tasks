@@ -202,24 +202,31 @@ if (btn_clopotel) {
   btn_clopotel.addEventListener("click", async () => {
     redaSunetClopotel();
 
-    try {
-      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-        alert("1. Browserul nu suportă Push. Deschide în Google Chrome!");
-        return;
+    if (pachetePrimiteCurente.length > 0) {
+      const esteVizibil = zona_sarcini_primite.style.display === "block";
+      zona_sarcini_primite.style.display = esteVizibil ? "none" : "block";
+      if (!esteVizibil) {
+        zona_sarcini_primite.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
+    }
+
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
       if (!utilizatorCurent) {
-        alert("2. Setează mai întâi numele tău la 'Utilizator'!");
+        mesaj_confirmare_export.textContent = "⚠️ Setează-ți numele sus la 'Utilizator' mai întâi.";
         return;
       }
 
+      const eraDejaPermis = Notification.permission === "granted";
       const permisiune = await Notification.requestPermission();
       if (permisiune !== "granted") {
-        alert("3. Permisiunea este: " + permisiune + ". Verifică setările site-ului din bara de sus (lacătul).");
+        mesaj_confirmare_export.textContent = "🔕 Notificările sunt oprite din setările browserului.";
         return;
       }
 
       const reg = await navigator.serviceWorker.ready;
       let subscription = await reg.pushManager.getSubscription();
+      const esteAbonamentNou = !subscription;
 
       if (!subscription) {
         subscription = await reg.pushManager.subscribe({
@@ -237,22 +244,22 @@ if (btn_clopotel) {
             subscription: subscription.toJSON()
           }
         ]);
-        if (error) {
-          alert("4. Eroare Supabase: " + error.message);
-        } else {
-          alert("✅ SUCCES! Telefonul lui " + utilizatorCurent + " a fost salvat pentru notificări!");
+
+        if (!error && (!eraDejaPermis || esteAbonamentNou)) {
+          mesaj_confirmare_export.textContent =
+            "🔔 Notificările cu sunet sunt active pentru " + utilizatorCurent + "!";
+          setTimeout(() => { mesaj_confirmare_export.textContent = ""; }, 4000);
+        } else if (pachetePrimiteCurente.length === 0) {
+          mesaj_confirmare_export.textContent = "🔔 Notificările sunt active. Nicio sarcină nouă momentan.";
+          setTimeout(() => { mesaj_confirmare_export.textContent = ""; }, 3000);
         }
       }
     } catch (err) {
-      alert("Eroare tehnică: " + err.message);
-    }
-
-    if (pachetePrimiteCurente.length > 0) {
-      const esteVizibil = zona_sarcini_primite.style.display === "block";
-      zona_sarcini_primite.style.display = esteVizibil ? "none" : "block";
+      console.warn("Push info:", err.message);
     }
   });
 }
+
 
 
 
