@@ -236,22 +236,59 @@ async function asiguraAbonamentPush() {
 if (btn_clopotel) {
   btn_clopotel.addEventListener("click", async () => {
     redaSunetClopotel();
-    await asiguraAbonamentPush();
 
-    if (pachetePrimiteCurente.length === 0) {
-      mesaj_confirmare_export.textContent = "🔔 Notificările sunt active! Nu ai sarcini noi momentan.";
-      setTimeout(() => {
-        mesaj_confirmare_export.textContent = "";
-      }, 3000);
-      return;
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        alert("1. Browserul nu suportă Push. Deschide în Google Chrome!");
+        return;
+      }
+      if (!utilizatorCurent) {
+        alert("2. Setează mai întâi numele tău la 'Utilizator'!");
+        return;
+      }
+
+      const permisiune = await Notification.requestPermission();
+      if (permisiune !== "granted") {
+        alert("3. Permisiunea este: " + permisiune + ". Verifică setările site-ului din bara de sus (lacătul).");
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+      let subscription = await reg.pushManager.getSubscription();
+
+      if (!subscription) {
+        subscription = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+
+      const client = await incarcaLibrariaSupabase();
+      if (client && subscription) {
+        await client.from("push_subscriptions").delete().ilike("utilizator", utilizatorCurent);
+        const { error } = await client.from("push_subscriptions").insert([
+          {
+            utilizator: utilizatorCurent,
+            subscription: subscription.toJSON()
+          }
+        ]);
+        if (error) {
+          alert("4. Eroare Supabase: " + error.message);
+        } else {
+          alert("✅ SUCCES! Telefonul lui " + utilizatorCurent + " a fost salvat pentru notificări!");
+        }
+      }
+    } catch (err) {
+      alert("Eroare tehnică: " + err.message);
     }
-    const esteVizibil = zona_sarcini_primite.style.display === "block";
-    zona_sarcini_primite.style.display = esteVizibil ? "none" : "block";
-    if (!esteVizibil) {
-      zona_sarcini_primite.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    if (pachetePrimiteCurente.length > 0) {
+      const esteVizibil = zona_sarcini_primite.style.display === "block";
+      zona_sarcini_primite.style.display = esteVizibil ? "none" : "block";
     }
   });
 }
+
 
 
 // =====================================================================================
