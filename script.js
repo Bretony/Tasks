@@ -185,7 +185,7 @@ if (btn_schimba_utilizator) {
 // =====================================================================================
 //   Notificări Push în fundal (când aplicația este închisă)
 // =====================================================================================
-const VAPID_PUBLIC_KEY = "PUNE_AICI_CHEIA_PUBLICA_VAPID"; // De la Pasul 5
+const VAPID_PUBLIC_KEY = "BOYrHO8aqmS-FUesmRiXrS_Ys52v5-TsZkEKvi2w7nG1hwz33sco7FvBelQT-c1z9nMbCHr63QFInZHLj8OK7mA";
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -196,41 +196,6 @@ function urlBase64ToUint8Array(base64String) {
     outputArray[i] = rawData.charCodeAt(i);
   }
   return outputArray;
-}
-
-async function asiguraAbonamentPush() {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
-  if (!utilizatorCurent || VAPID_PUBLIC_KEY === "PUNE_AICI_CHEIA_PUBLICA_VAPID") return;
-
-  try {
-    if (Notification.permission === "default") {
-      await Notification.requestPermission();
-    }
-    if (Notification.permission !== "granted") return;
-
-    const reg = await navigator.serviceWorker.ready;
-    let subscription = await reg.pushManager.getSubscription();
-
-    if (!subscription) {
-      subscription = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-      });
-    }
-
-    const client = await incarcaLibrariaSupabase();
-    if (client && subscription) {
-      await client.from("push_subscriptions").delete().ilike("utilizator", utilizatorCurent);
-      await client.from("push_subscriptions").insert([
-        {
-          utilizator: utilizatorCurent,
-          subscription: subscription.toJSON()
-        }
-      ]);
-    }
-  } catch (err) {
-    console.warn("Notificări fundal:", err.message);
-  }
 }
 
 if (btn_clopotel) {
@@ -288,6 +253,7 @@ if (btn_clopotel) {
     }
   });
 }
+
 
 
 
